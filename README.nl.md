@@ -1,20 +1,22 @@
 [English](README.md) · **Nederlands** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-# RESSS – Android-app voor Victron met Cerbo GX
+# RESS-app – Android-app voor Victron met Cerbo GX
 
 Android-app voor een Victron-installatie met Cerbo GX, thuisaccu en EV Charging Station. De app toont live gegevens van de Cerbo, statistieken en de planning, bedient de laadpaal en werkt samen met RESS, de eigen sturing op de Cerbo ([RESS-Node_Red-Dashboard](https://github.com/Robje72/RESS-Node_Red-Dashboard)).
 
 > **Niet van Victron:** RESS is een eigen project van RoboSoftNL. Het is geen product van Victron Energy en is er niet door goedgekeurd of ondersteund. Victron, Cerbo GX en VRM zijn namen van Victron Energy.
 
-> **Let op:** deze README beschrijft build <!--build-->89<!--/build-->. De schermafdrukken komen uit de app zelf, met voorbeeldgegevens. De schermen van de app zijn in het Nederlands; de handleiding in de app is er in vijf talen.
+*RESSS* in het logo staat voor RoboSoftNL Energy Storage System Solution.
+
+> **Let op:** deze README beschrijft Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. De schermafdrukken komen uit de app zelf, met voorbeeldgegevens. De schermen van de app zijn in het Nederlands; de handleiding in de app is er in vijf talen.
 
 ### Laatste wijzigingen
 
 | Build | Wijzigingen |
 | --- | --- |
+| 90 | Pre-release 1.0.0. Klaar voor RESS build 78. **Naam**: app en dashboard heten overal *RESS*, en de app toont haar versienaam met het buildnummer, ook die van RESS. **Formules**: het voorstel voor 2027 rekent bij verkoop met de kale marktprijs, zoals Zonneplan die aan particulieren betaalt; je eigen formules blijven zoals ze zijn. **Statistieken**: bij *Gisteren* staat de laatste accustand van de dag. **Slim laden**: na een weggevallen verbinding gaan niet gestarte keuzes sneller terug. De app haalt minder gegevens op, dat scheelt onderweg. |
 | 89 | Klaar voor RESS build 77. **Statistieken**: onder de grafiek met energie staat achter elk onderdeel het totaal, bij *Morgen* de verwachting, en achter de accu de stand. **Accugezondheid**: het rendement van de omvormers per maand, voor laden, ontladen en samen. **Instellingen van RESS**: drie velden die RESS niet meer gebruikt, zijn weg. De accucapaciteit is 1 tot en met 1000 kWh; staat hij op 0, dan zie je bij *Planning* waarom er geen planning is. Vegen gaat eerst langs de knoppen, van *Gisteren* tot en met *History*, en dan pas naar een andere pagina. **Demo**: bijgewerkt met de nieuwe onderdelen. |
 | 88 | Klaar voor RESS build 73 tot en met 76. **Backup**: *Exporteren* heet nu *Backup*. Je bewaart backups op de Cerbo (hoogstens 5), op een USB-stick of SD-kaart, of op je telefoon, en zet ze terug, ook op een lege Cerbo. **SD-kaart** en **logboek** voor de beheerder, met een melding als er iets mis is. **Pincode vergeten**: herstellen met je geboortedatum en controlevraag, of met een tijdelijke pincode van de beheerder. Wijzigt je pincode ergens anders, dan vervallen de oude pincode en de vingerafdruk op de telefoon. **Statistieken**: bedragen per periode, onderdelen die je open en dicht tikt, vaste knoppen, en de geplande auto in de verwachting. **History**: alles begint dicht, met een grafiek van het laden. **Laadpaal**: je ziet waarom het laden stopte of doorgaat, een melding als Slim laden te vroeg stopt, en daarna staat de stand op *Uit*. In de planning van RESS is het laden van de auto roze. **Prijzen**: uitleg als ze ontbreken, formules met een ingangsdatum en bedragen herstellen. **Wekelijks vol laden** en automatisch bijstellen staan bij de instellingen van RESS. De **build van RESS** staat naast die van de app (het getal volgt vanaf RESS build 77). |
-| 86 | **Eén exportbestand voor app en dashboard** (vanaf RESS build 70): wat je in de app exporteert, kun je op het dashboard importeren, en andersom. Het bestand is versleuteld met je eigen pincode; een apart wachtwoord en een einddatum zijn er niet meer. Je ziet eerst wat er wijzigt, en pas na *Overnemen* en de vraag *Ben je zeker?* verandert er iets. De app zet zijn eigen instellingen erbij; het dashboard slaat dat deel over. Bestanden uit een oudere build van de app werken niet meer. **Nieuwe telefoon**: op elk scherm tot en met de eerste inlog staat *Importeren uit een bestand*. Met een bestand uit de app is de verbinding meteen klaar. Bij een bestand van het dashboard vul je eerst het adres van de Cerbo in; na het inloggen als beheerder gaat het importeren verder. **Lege Cerbo** (vanaf RESS build 72): is er nog geen beheerder, dan zet de app de instellingen van RESS en de beheerder uit het bestand erop. **Slim laden**: *Start timer* wacht op de nieuwe berekening als je net iets hebt gewijzigd; is er dan te weinig tijd, dan opent de keuze vanzelf. **History**: een aangetikte balk schuift naar boven, en de datum en pijlen blijven staan. Zo blader je met hetzelfde onderdeel open door de dagen. **Demo**: de tabel met losse cellen bij JK-BMS is weg, omdat niet elke accu die doorgeeft. **Laadpaal**: je keuzes worden pas bij *Start timer* opgeslagen, zoals op het dashboard; start je niet, dan vervallen ze zodra je naar een andere pagina gaat (bij *Slim laden* vanaf RESS build 71). Staat er op het dashboard een planning klaar die nog niet gestart is, dan zie je dat. **Instellingen van RESS**: opslaan kan pas als de instellingen van de Cerbo binnen zijn, en wat je typt blijft staan als er intussen nieuwe gegevens komen. **Nieuwe toegangsmodule**: staat er een klaar, dan krijgt een beheerder een melding met de knop *Installeren* (vanaf RESS build 70). |
 
 Oudere builds staan in [docs/wijzigingen.md](docs/wijzigingen.md) (Nederlands).
 
@@ -77,6 +79,7 @@ Achter de **?** staat korte uitleg in tekst; met een veeg zie je die van de ande
 | RESS build 75 of nieuwer | de geplande auto in Statistieken en de planning, uitleg bij ontbrekende prijzen, de laadgrafiek, het logboek, wekelijks vol laden, formules met een ingangsdatum en bedragen herstellen |
 | RESS build 76 of nieuwer | pincode vergeten, de tijdelijke pincode en Slim laden aan één stuk |
 | RESS build 77 of nieuwer | het buildnummer van RESS naast dat van de app |
+| RESS build 78 of nieuwer | de versienaam van RESS naast het buildnummer |
 | Victron EV Charging Station | Laadpaal en Slim laden |
 | Een VPN zoals Tailscale | onderweg bedienen |
 | VRM-account met access token | onderweg kijken zonder VPN, en de planning van DESS |
@@ -85,7 +88,7 @@ Met een oudere RESS laat de app weg wat er nog niet is.
 
 ## Installeren
 
-1. Download de nieuwste APK onder **Releases** (`RESS-App_…_build<build>_….apk`) en installeer hem. Sta installeren uit onbekende bron toe.
+1. Download de nieuwste APK onder **Releases** (`RESS-App_…_build<nr>_….apk`) en installeer hem. Sta installeren uit onbekende bron toe.
 2. Zet op de Cerbo bij *Instellingen > Services > MQTT* de optie *MQTT on LAN* aan.
 3. Open de app thuis op wifi en tik op **Verbinding instellen**. Vul het adres van de Cerbo in, met gebruikersnaam en wachtwoord. Heb je een backup uit de app of van het dashboard? Tik dan op **Backup terugzetten**.
 4. Tik op je naam en vul je pincode in. Staat je naam er niet, zoals bij een beheerder? Houd dan het scherm 5 seconden vast.
@@ -251,7 +254,7 @@ Kotlin, Jetpack Compose, HiveMQ MQTT, Glance (widgets) en WorkManager.
 - De APK is ondertekend met een eigen sleutel, zodat een update over de vorige versie heen past. Die sleutel staat niet in de repository, maar in de afgeschermde *Actions secrets* `RELEASE_KEYSTORE_BASE64` en `RELEASE_KEYSTORE_PASSWORD`. Bouw je de app zelf, dan onderteken je met je eigen sleutel.
 - [docs/ress-mqtt.md](docs/ress-mqtt.md) beschrijft de MQTT-berichten tussen de app en RESS.
 - De handleiding staat in `app/src/main/assets/handleiding`, met een bestand per taal en de afbeeldingen in `beeld`. Nederlands is de basis. Links schrijf je als `[tekst](pagina.onderdeel)` of `[tekst](app:pagina)`.
-- `python3 tools/documentatie.py` controleert of de handleiding en de readme's in alle talen gelijk lopen; `--build N` zet het buildnummer.
+- `python3 tools/documentatie.py` controleert of de handleiding en de readme's in alle talen gelijk lopen; `--build N` zet het buildnummer; `tools/pdf.py` maakt pdf's van de readme en de handleiding.
 - Bij elke build worden de vijf readme's en de handleiding in vijf talen bijgewerkt, in dezelfde commit.
 
 ## Licentie

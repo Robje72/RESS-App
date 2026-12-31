@@ -1,20 +1,22 @@
 [English](README.md) · [Nederlands](README.nl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **Español**
 
-# RESSS – aplicación Android para Victron con Cerbo GX
+# RESS-app – aplicación Android para Victron con Cerbo GX
 
 Aplicación Android para una instalación Victron con Cerbo GX, batería doméstica y EV Charging Station. La aplicación muestra datos en directo del Cerbo, estadísticas y el plan, maneja el cargador y trabaja con RESS, el control propio en el Cerbo ([RESS-Node_Red-Dashboard](https://github.com/Robje72/RESS-Node_Red-Dashboard)).
 
 > **No es de Victron:** RESS es un proyecto propio de RoboSoftNL. No es un producto de Victron Energy, que no lo avala ni le da soporte. Victron, Cerbo GX y VRM son nombres de Victron Energy.
 
-> **Atención:** este README describe el build <!--build-->89<!--/build-->. Las capturas son de la propia aplicación, con datos de ejemplo. Las pantallas de la aplicación están en neerlandés; el manual dentro de la aplicación está en cinco idiomas.
+*RESSS* en el logotipo significa RoboSoftNL Energy Storage System Solution.
+
+> **Atención:** este README describe Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. Las capturas son de la propia aplicación, con datos de ejemplo. Las pantallas de la aplicación están en neerlandés; el manual dentro de la aplicación está en cinco idiomas.
 
 ### Últimos cambios
 
 | Build | Cambios |
 | --- | --- |
+| 90 | Pre-release 1.0.0. Listo para RESS build 78. **Nombre**: la aplicación y el panel se llaman *RESS* en todas partes, y la aplicación muestra su nombre de versión con el número de build, y también el de RESS. **Fórmulas**: para la venta, la propuesta para 2027 usa el precio de mercado sin más, como lo paga Zonneplan a particulares; tus propias fórmulas no cambian. **Estadísticas**: en *Gisteren* (ayer) aparece el último nivel de batería del día. **Carga inteligente**: tras perder la conexión, lo que no has iniciado se restablece antes. La aplicación descarga menos datos, lo que ayuda fuera de casa. |
 | 89 | Listo para RESS build 77. **Estadísticas**: debajo del gráfico de energía aparece el total de cada parte, en *Morgen* (mañana) la previsión, y el nivel de la batería. **Salud de la batería**: el rendimiento de los inversores por mes, para la carga, la descarga y ambas juntas. **Ajustes de RESS**: han desaparecido tres campos que RESS ya no usa. La capacidad de la batería va de 1 a 1000 kWh; si está en 0, *Planning* (planificación) muestra por qué no hay planificación. Al deslizar recorres primero los botones, de *Gisteren* (ayer) a *History*, y solo después pasas a otra página. **Demo**: actualizada con las novedades. |
 | 88 | Listo para RESS build 73 a 76. **Copia de seguridad**: *Exporteren* (exportar) se llama ahora *Backup*. Guardas copias en el Cerbo (5 como máximo), en una memoria USB o tarjeta SD, o en tu teléfono, y las restauras, también en un Cerbo vacío. **Tarjeta SD** y **registro** para el administrador, con un aviso si algo va mal. **PIN olvidado**: recupéralo con tu fecha de nacimiento y tu pregunta de seguridad, o con un PIN provisional del administrador. Si tu PIN cambia en otro sitio, el PIN antiguo y la huella dejan de valer en el teléfono. **Estadísticas**: importes por periodo, partes que se abren y cierran, botones fijos y el coche previsto en la previsión. **History**: todo empieza cerrado, con un gráfico de la carga. **Cargador**: ves por qué la carga paró o continúa, un aviso si la carga inteligente para demasiado pronto, y después el modo queda en *Uit* (apagado). En la planificación de RESS, la carga del coche es rosa. **Precios**: una explicación cuando faltan, fórmulas con fecha de inicio y corregir importes. **Carga completa semanal** y ajuste automático en los ajustes de RESS. El **build de RESS** aparece junto al de la aplicación (el número llega a partir de RESS build 77). |
-| 86 | **Un solo archivo de exportación para la aplicación y el panel** (*Configuratie*, desde RESS build 70): lo que exportas en la aplicación se puede importar en el panel, y al revés. El archivo está cifrado con tu propio PIN; ya no hay contraseña aparte ni fecha de caducidad. Primero ves lo que cambia, y nada cambia hasta que tocas *Overnemen* (aplicar) y confirmas *Ben je zeker?* (¿seguro?). La aplicación añade sus propios ajustes; el panel omite esa parte. Los archivos de un build anterior de la aplicación ya no funcionan. **Teléfono nuevo**: cada pantalla hasta el primer inicio de sesión incluido tiene *Importeren uit een bestand* (importar desde un archivo). Con un archivo de la aplicación la conexión queda lista enseguida. Con un archivo del panel escribes primero la dirección del Cerbo; la importación continúa tras iniciar sesión como administrador. **Cerbo vacío** (desde RESS build 72): si aún no hay administrador, la aplicación pone los ajustes de RESS y el administrador del archivo. **Carga inteligente** (*Slim laden*): *Start timer* espera el nuevo cálculo si acabas de cambiar algo; si falta tiempo, la elección se abre sola. **History**: la barra que tocas se desliza hacia arriba, y la fecha y las flechas se quedan en su sitio. Así recorres los días con la misma parte abierta. **Demo**: la tabla de celdas en JK-BMS ya no está, porque no todas las baterías las transmiten. **Cargador**: lo que eliges solo se guarda con *Start timer*, como en el panel; si no lo inicias, se pierde en cuanto vas a otra página (con *Slim laden* desde RESS build 71). Si en el panel hay un plan que aún no se ha iniciado, lo ves. **Ajustes de RESS**: solo puedes guardar cuando han llegado los ajustes del Cerbo, y lo que escribes se queda aunque lleguen datos nuevos. **Nuevo módulo de acceso**: si hay uno preparado, un administrador recibe un aviso y puede instalarlo enseguida (desde RESS build 70). |
 
 Los builds anteriores están en [docs/wijzigingen.md](docs/wijzigingen.md) (en neerlandés).
 
@@ -77,6 +79,7 @@ Detrás del **?** hay una explicación breve en texto; al deslizar ves la de las
 | RESS build 75 o más reciente | el coche previsto en Estadísticas y la planificación, la explicación de los precios que faltan, el gráfico de carga, el registro, la carga completa semanal, fórmulas con fecha de inicio y corregir importes |
 | RESS build 76 o más reciente | PIN olvidado, el PIN provisional y la carga inteligente sin interrupciones |
 | RESS build 77 o más reciente | el número de build de RESS junto al de la aplicación |
+| RESS build 78 o más reciente | el nombre de versión de RESS junto al número de build |
 | Victron EV Charging Station | el cargador y la carga inteligente |
 | Una VPN como Tailscale | manejarlo fuera de casa |
 | Cuenta VRM con access token | mirar fuera de casa sin VPN, y el plan de DESS |
@@ -85,7 +88,7 @@ Con un RESS más antiguo, la aplicación omite lo que todavía no existe.
 
 ## Instalar
 
-1. Descarga el último APK en **Releases** (`RESS-App_…_build<build>_….apk`) e instálalo. Permite instalar desde un origen desconocido.
+1. Descarga el último APK en **Releases** (`RESS-App_…_build<nr>_….apk`) e instálalo. Permite instalar desde un origen desconocido.
 2. En el Cerbo, activa la opción *MQTT on LAN* en *Ajustes > Services > MQTT*.
 3. Abre la aplicación en casa con wifi y toca **Verbinding instellen** (configurar conexión). Escribe la dirección del Cerbo, con usuario y contraseña. ¿Tienes una copia de la aplicación o del panel? Toca entonces **Backup terugzetten** (restaurar una copia).
 4. Toca tu nombre y escribe tu PIN. ¿No aparece tu nombre, como con un administrador? Mantén pulsada la pantalla 5 segundos.
@@ -251,7 +254,7 @@ Kotlin, Jetpack Compose, HiveMQ MQTT, Glance (widgets) y WorkManager.
 - El APK está firmado con una clave privada, para que una actualización se instale encima de la versión anterior. Esa clave no está en el repositorio, sino en los *Actions secrets* protegidos `RELEASE_KEYSTORE_BASE64` y `RELEASE_KEYSTORE_PASSWORD`. Si compilas la aplicación tú mismo, la firmas con tu propia clave.
 - [docs/ress-mqtt.md](docs/ress-mqtt.md) describe los mensajes MQTT entre la aplicación y RESS (en neerlandés).
 - El manual está en `app/src/main/assets/handleiding`, con un archivo por idioma y las imágenes en `beeld`. El neerlandés es la base. Los enlaces se escriben como `[texto](página.parte)` o `[texto](app:página)`.
-- `python3 tools/documentatie.py` comprueba que el manual y los README coinciden en todos los idiomas; `--build N` pone el número de build.
+- `python3 tools/documentatie.py` comprueba que el manual y los README coinciden en todos los idiomas; `--build N` pone el número de build; `tools/pdf.py` crea PDF del README y del manual.
 - Con cada build se actualizan los cinco README y el manual en cinco idiomas, en el mismo commit.
 
 ## Licencia

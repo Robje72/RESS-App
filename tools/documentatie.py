@@ -20,6 +20,7 @@ BUILD = re.compile(r"<!--build-->(\d+)<!--/build-->")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 LINK = re.compile(r"\[.+?\]\(([a-z:.]+)\)")
 PICTURES = ROOT / "app/src/main/assets/handleiding/beeld"
+VERSION = (ROOT / "tools/versie.txt").read_text(encoding="utf-8").strip()
 NO_PICTURE = {"sturing", "rollen", "widgets"}  # alleen tekst; rollen toont een tabel met de rechten van dat moment
 errors = []
 
@@ -133,6 +134,8 @@ def check_readmes():
         listed = re.search(r"^\| (\d+) \|", texts[lang], re.M)
         if BUILD.findall(texts[lang])[:1] != ([listed.group(1)] if listed else []):
             errors.append(f"{name}: het buildnummer en de bovenste regel van de laatste wijzigingen verschillen")
+        if f"{VERSION} · Build <!--build-->" not in texts[lang]:
+            errors.append(f"{READMES[lang]}: de versienaam uit tools/versie.txt ({VERSION}) staat niet voor het buildnummer")
         if not BUILD.search(texts[lang]):
             errors.append(f"{name}: het buildnummer ontbreekt")
     if "nl" in texts:

@@ -39,6 +39,10 @@ jobs:
           if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_KEYSTORE_PASSWORD" ]; then
             echo "De ondertekensleutel ontbreekt. Vul RELEASE_KEYSTORE_BASE64 en RELEASE_KEYSTORE_PASSWORD in bij Settings > Secrets and variables > Actions."; exit 1
           fi
+          # Een spatie of regeleinde dat bij het plakken is meegekomen, telt niet mee.
+          RELEASE_KEYSTORE_PASSWORD="$(printf '%s' "$RELEASE_KEYSTORE_PASSWORD" | tr -d '[:space:]')"
+          echo "::add-mask::$RELEASE_KEYSTORE_PASSWORD"
+          export RELEASE_KEYSTORE_PASSWORD
           trap 'rm -f "$RELEASE_KEYSTORE_FILE"' EXIT
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RELEASE_KEYSTORE_FILE"
           chmod +x gradlew

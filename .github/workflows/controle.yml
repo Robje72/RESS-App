@@ -24,7 +24,7 @@ jobs:
           RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/proef.p12
           RELEASE_KEYSTORE_PASSWORD: alleen-voor-deze-proef
         run: |
-          keytool -genkeypair -keystore "$RELEASE_KEYSTORE_FILE" -storetype PKCS12 -alias ress -keyalg RSA -keysize 2048 -validity 1 \
+          keytool -genkeypair -keystore "$RELEASE_KEYSTORE_FILE" -storetype PKCS12 -alias ress -keyalg EC -groupname secp256r1 -validity 1 \
             -dname "CN=Proef" -storepass "$RELEASE_KEYSTORE_PASSWORD"
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace

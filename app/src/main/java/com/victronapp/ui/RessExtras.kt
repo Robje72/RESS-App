@@ -221,7 +221,7 @@ fun NextFormulasBlock(app: VictronApp, f: NextFormulas, settings: Map<String, An
 /** Voor welk jaar het voorstel is en wat er met de energiebelasting gebeurt. */
 fun Formulas.explain(day: LocalDate): String {
     val t = "€ " + tax.toBigDecimal().stripTrailingZeros().toPlainString().replace('.', ',')
-    return if (day.year >= 2027) "Voorstel voor ${day.year}: vanaf 1 januari 2027 stopt het salderen, dus bij de verkoop telt de energiebelasting niet meer mee. Bij de inkoop is gerekend met $t per kWh."
+    return if (day.year >= 2027) "Voorstel voor ${day.year}, voor een particulier bij Zonneplan: je krijgt bij verkoop de kale marktprijs, zonder btw en energiebelasting. De terugleveropslag telt alleen mee bij de zonnebonus. Bij de inkoop is gerekend met $t energiebelasting per kWh. Heb je een andere leverancier, kijk dan na wat die betaalt."
     else "Voorstel voor ${day.year}: tot en met 31 december 2026 telt de energiebelasting ($t per kWh) ook mee bij de verkoop."
 }
 

@@ -102,6 +102,8 @@ data class StatsState(
     val gridQuartersYesterday: Map<Long, Double> = emptyMap(),
     /** Kwartieren van vandaag voor de bedragen op het hoofdscherm. */
     val quarters: List<QuarterEnergy> = emptyList(),
+    /** Laatste gemeten accustand van Gisteren (%), zoals op het dashboard vanaf RESS build 78; null = alleen gemiddelden per uur bekend. */
+    val endSoc: Double? = null,
     /** Waar de slots vandaan komen: Cerbo, VRM of allebei. */
     val source: String = "",
 )
@@ -401,14 +403,14 @@ class VrmStats(
 
     // ---- Samenvoegen: de Cerbo als die de periode zelf heeft gemeten, anders VRM, anders wat de Cerbo wel heeft ----
 
-    private class View(val slots: List<EnergySlot>, val grid: Map<Long, Double> = emptyMap(), val source: String)
+    private class View(val slots: List<EnergySlot>, val grid: Map<Long, Double> = emptyMap(), val source: String, val endSoc: Double? = null)
 
     private fun hourView(range: StatsRange, from: Long, to: Long, c: CerboStats, now: Long): View? {
         if (!c.covers(from, to, now) && fetchedDay == LocalDate.now(zone)) vrmHours[range]?.let { return View(it.slots, it.grid, VRM) }
         val own = c.between(from, to).ifEmpty { return null }
         return View(
             own.groupBy { (it.start - from) / HOUR }.map { (h, q) -> q.sum(from + h * HOUR).toSlot() },
-            own.associate { it.start to it.gridIn - it.gridOut }, CERBO,
+            own.associate { it.start to it.gridIn - it.gridOut }, CERBO, own.filter { it.soc != null }.maxByOrNull { it.start }?.soc,
         )
     }
 
@@ -464,7 +466,7 @@ class VrmStats(
                 today = if (useCerbo) own.sum(from).toTotals() else vrmToday.takeIf { vrmValid },
                 quarters = if (useCerbo) own.map { it.toQuarter() } else if (vrmValid) vrmQuarters else emptyList(),
                 slots = view?.slots.orEmpty(), rangeStart = rangeFrom, rangeEnd = rangeTo, loadedRange = view?.let { s.range },
-                gridQuartersYesterday = if (yesterday) view?.grid.orEmpty() else emptyMap(),
+                gridQuartersYesterday = if (yesterday) view?.grid.orEmpty() else emptyMap(), endSoc = view?.endSoc.takeIf { yesterday },
                 source = view?.source.orEmpty(), dess = dessToday, dessTomorrow = dessTomorrow,
             )
         }

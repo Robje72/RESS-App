@@ -282,6 +282,8 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
                 smart.retryReset()
             }
         }
+        // Vlak na het verbinden kan het laadbericht er al zijn voordat de verbinding telt: dan hier nog eens
+        scope.launch { conn.state.collect { if (it is ConnState.Connected) smart.retryReset() } }
     }
 
     fun link(now: Long): RessLink {

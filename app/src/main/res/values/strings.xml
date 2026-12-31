@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RESSS</string>
+    <string name="app_name">RESS</string>
     <string name="widget_name">Laadpaal</string>
     <string name="widget_description">Laadpaal: start/stop, vermogen, laadtijd en geladen energie</string>
     <string name="widget_accu_name">Accu</string>

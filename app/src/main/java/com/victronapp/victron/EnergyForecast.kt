@@ -35,6 +35,8 @@ data class EnergyForecast(
     val hasUse: Boolean = true,
     /** Zin over het geplande laden van de auto; null = niets gepland. */
     val carToday: String? = null, val carTomorrow: String? = null,
+    /** Stand van de planning voor morgen (vanaf RESS build 78): klaar, geen, maken of wacht; null = niet gestuurd of de accustand is onbekend. */
+    val planTomorrow: String? = null,
 ) {
     /** RESS stuurt elk kwartier. Ouder dan dit (bijvoorbeeld onderweg via VRM) is het de laatst ontvangen verwachting. */
     fun stale(now: Long) = now - ts > STALE_MS
@@ -46,8 +48,8 @@ data class EnergyForecast(
     fun today(now: Long): List<ForecastHour> =
         if (dayOf(ts) != dayOf(now)) emptyList() else hours.filter { if (stale(now)) it.start > now else it.start + HOUR > now }
 
-    /** RESS maakt de planning voor morgen nog: laden en ontladen zijn dan onbekend. RESS zegt dat alleen in de meldingen. */
-    val planning get() = notes.any { "planning voor morgen wordt nog gemaakt" in it }
+    /** RESS maakt de planning voor morgen nog: laden en ontladen zijn dan onbekend. Een oudere RESS (t/m build 77) zegt dat alleen in de meldingen. */
+    val planning get() = planTomorrow?.let { it == "maken" || it == "wacht" } ?: notes.any { "planning voor morgen wordt nog gemaakt" in it }
 
     fun tomorrow(now: Long): List<ForecastHour> = day(dayOf(now).plusDays(1))
 
@@ -87,6 +89,7 @@ data class EnergyForecast(
                 notes = o.optJSONArray("let").list { a, i -> a.optString(i).ifBlank { null } },
                 hasSun = o.optBoolean("metZon", true), hasUse = o.optBoolean("metVerbruik", true),
                 carToday = car("vandaag"), carTomorrow = car("morgen"),
+                planTomorrow = if (o.isNull("planMorgen")) null else o.optString("planMorgen").ifBlank { null },
             )
         }.getOrNull()
 
@@ -102,7 +105,7 @@ data class EnergyForecast(
                         sum { maxOf(0.0, DemoDay.grid(it)) }, sum { maxOf(0.0, -DemoDay.grid(it)) }, DemoDay.soc(h * 4 + 3))
                 }
             }
-            return EnergyForecast(now, DemoDay.socNow(now), hours, true, "", emptyList())
+            return EnergyForecast(now, DemoDay.socNow(now), hours, true, "", emptyList(), planTomorrow = "klaar")
         }
     }
 }

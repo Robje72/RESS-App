@@ -1025,12 +1025,12 @@ private val ressBlocks = listOf(
         NumF("maxLaadKwartieren", "Max laadkwartieren per cyclus", "0", "0 = geen grens"),
     )),
     SBlock(TARIFFS, "Btw, belasting, opslagen en zonnebonus", listOf(
-        NumF("btw", "Btw (%)", "21"), NumF("energiebelasting", "Energiebelasting (€/kWh)", "0.11085"),
+        NumF("btw", "Btw (%)", "21"), NumF("energiebelasting", "Energiebelasting (€/kWh)", "0.1065"),
         NumF("inkoopOpslag", "Inkoopopslag leverancier (€/kWh, incl. btw)", "0.02"), NumF("terugOpslag", "Terugleveropslag (€/kWh, incl. btw)", "0.02"),
         NumF("zonFactor", "Zonnebonus factor", "1.1"),
         ActionF("formules", "Formules opnieuw opbouwen uit btw, belasting en opslagen"),
-        TextF("formuleInkoop", "Formule inkoop", "p*1.21+0.02+0.11085"), TextF("formuleVerkoop", "Formule verkoop (zonder zon)", "p*1.21+0.02+0.11085"),
-        TextF("formuleVerkoopZon", "Formule verkoop (met zonnebonus)", "(p*1.21+0.02)*1.10+0.11085"),
+        TextF("formuleInkoop", "Formule inkoop", "p*1.21+0.02+0.1065"), TextF("formuleVerkoop", "Formule verkoop (zonder zon)", "p"),
+        TextF("formuleVerkoopZon", "Formule verkoop (met zonnebonus)", "(p+0.02)*1.10"),
     )),
     SBlock("Locatie", "Adres, GPS en tijdzone", listOf(
         TextF("adres", "Adres (straat, huisnummer, plaats)", ""), ActionF("gps", "Zoek GPS-locatie"),
@@ -1263,7 +1263,7 @@ private fun SettingsBlock(app: VictronApp, b: SBlock, settings: Map<String, Any?
                     when (f.id) {
                         "formules" -> {
                             fun d(k: String, def: Double) = values[k]?.toDoubleOrNull() ?: def
-                            // De verkoop hangt af van de datum: tot en met 2026 met energiebelasting, daarna zonder
+                            // De verkoop hangt af van de datum: tot en met 2026 met btw en energiebelasting, daarna de kale prijs
                             val day = LocalDate.now(rZone)
                             val p = com.victronapp.victron.Formulas.build(day, d("btw", 21.0), d("energiebelasting", com.victronapp.victron.Formulas.TAX_2026), d("inkoopOpslag", 0.02), d("terugOpslag", 0.02), d("zonFactor", 1.1))
                             values["energiebelasting"] = p.tax.toBigDecimal().stripTrailingZeros().toPlainString()

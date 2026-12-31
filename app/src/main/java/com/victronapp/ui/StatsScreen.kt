@@ -400,7 +400,7 @@ private fun MeasuredCharts(st: StatsState, ahead: List<ForecastHour>, forecast: 
                 if (st.slots.any { it.ev != null } || fc.any { it.ev != null }) kwh(st.slots.sumOf { it.ev ?: 0.0 }) else null,
                 st.slots.mapNotNull { it.soc }.let { soc ->
                     if (today) (forecast?.takeIf { !it.stale(now) }?.socNow ?: soc.lastOrNull())?.let { pct(it) }
-                    else if (hourly) soc.lastOrNull()?.let { "eind ${pct(it)}" }
+                    else if (hourly) (st.endSoc ?: soc.lastOrNull())?.let { "eind ${pct(it)}" }
                     else soc.takeIf { it.isNotEmpty() }?.let { "gem. ${pct(it.average())}" }
                 },
             ),

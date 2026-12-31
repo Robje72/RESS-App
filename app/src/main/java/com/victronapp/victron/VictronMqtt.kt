@@ -77,7 +77,7 @@ class VictronMqtt(private val scope: CoroutineScope) {
     var isLocal = false
         private set
 
-    /** Eigen topics van de app (robosoft/#), alleen lokaal: topic -> laatste payload. */
+    /** Eigen topics van de app ([OWN_TOPICS]), alleen lokaal: topic -> laatste payload. */
     private val _extra = MutableStateFlow<Map<String, String>>(emptyMap())
     val extra: StateFlow<Map<String, String>> = _extra
 
@@ -137,10 +137,12 @@ class VictronMqtt(private val scope: CoroutineScope) {
         _extra.value = emptyMap()
         if (isLocal) {
             runCatching {
-                c.subscribeWith().topicFilter("robosoft/#").qos(MqttQos.AT_LEAST_ONCE).callback { p ->
-                    val text = String(p.payloadAsBytes, Charsets.UTF_8)
-                    _extra.update { it + (p.topic.toString() to text) }
-                }.send().await()
+                OWN_TOPICS.forEach { filter ->
+                    c.subscribeWith().topicFilter(filter).qos(MqttQos.AT_LEAST_ONCE).callback { p ->
+                        val text = String(p.payloadAsBytes, Charsets.UTF_8)
+                        _extra.update { it + (p.topic.toString() to text) }
+                    }.send().await()
+                }
                 // Even wachten op de gebruikerslijst (komt meteen als retained bericht); daarna pas de rest.
                 withTimeoutOrNull(2_000) { _extra.first { it.containsKey(USERS_TOPIC) } }
             }
@@ -248,6 +250,8 @@ class VictronMqtt(private val scope: CoroutineScope) {
     }
 
     companion object {
+        /** Alleen wat RESS voor de app klaarzet, dus niet de ruwe berichten van externe apparaten (robosoft/apparaat/…). */
+        val OWN_TOPICS = listOf("robosoft/ress/#", "robosoft/evtimer/#")
         const val USERS_TOPIC = "robosoft/ress/accounts/lijst"
 
         /** De VRM-broker voor een installatie: som van de tekencodes van het portal-ID modulo 128. */

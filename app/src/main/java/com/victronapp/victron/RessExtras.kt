@@ -60,14 +60,18 @@ data class Formulas(val buy: String, val sell: String, val sellSun: String, val 
         private fun n(x: Double) = x.toBigDecimal().stripTrailingZeros().toPlainString()
 
         /**
-         * Tot en met 31 december 2026 krijg je de energiebelasting terug over wat je teruglevert (salderen); vanaf 1 januari 2027 niet meer.
+         * Tot en met 31 december 2026 krijg je btw en energiebelasting terug over wat je teruglevert (salderen). Vanaf 1 januari 2027 krijgt een particulier
+         * bij Zonneplan de kale marktprijs, en hoort de terugleveropslag bij de zonnebonus. Gelijk aan het voorstel van RESS (vanaf build 78).
          * Staat er nog het tarief van 2026 ingevuld, dan geldt vanaf 2027 het nieuwe tarief.
          */
         fun build(day: LocalDate, vat: Double, tax: Double, buyExtra: Double, sellExtra: Double, sunFactor: Double): Formulas {
             val new = day.year >= 2027
             val eb = if (new && tax == TAX_2026) TAX_2027 else tax
-            val v = n(1 + vat / 100); val back = if (new) "" else "+" + n(eb)
-            return Formulas("p*$v+${n(buyExtra)}+${n(eb)}", "p*$v+${n(sellExtra)}$back", "(p*$v+${n(sellExtra)})*${"%.2f".format(java.util.Locale.US, sunFactor)}$back", eb)
+            val v = n(1 + vat / 100); val factor = "%.2f".format(java.util.Locale.US, sunFactor)
+            fun plus(x: Double) = if (x < 0) n(x) else "+" + n(x)
+            val buy = "p*$v${plus(buyExtra)}${plus(eb)}"
+            return if (new) Formulas(buy, "p", "(p${plus(sellExtra)})*$factor", eb)
+            else Formulas(buy, "p*$v${plus(sellExtra)}${plus(eb)}", "(p*$v${plus(sellExtra)})*$factor${plus(eb)}", eb)
         }
     }
 }

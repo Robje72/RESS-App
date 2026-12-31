@@ -1,20 +1,22 @@
 **English** · [Nederlands](README.nl.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-# RESSS – Android app for Victron with Cerbo GX
+# RESS-app – Android app for Victron with Cerbo GX
 
 Android app for a Victron installation with a Cerbo GX, home battery and EV Charging Station. The app shows live data from the Cerbo, statistics and the plan, controls the EV charger and works together with RESS, the separate control logic on the Cerbo ([RESS-Node_Red-Dashboard](https://github.com/Robje72/RESS-Node_Red-Dashboard)).
 
 > **Not by Victron:** RESS is an independent project by RoboSoftNL. It is not a product of Victron Energy, nor endorsed or supported by them. Victron, Cerbo GX and VRM are names of Victron Energy.
 
-> **Note:** this README describes build <!--build-->89<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
+*RESSS* in the logo stands for RoboSoftNL Energy Storage System Solution.
+
+> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
 
 ### Latest changes
 
 | Build | Changes |
 | --- | --- |
+| 90 | Pre-release 1.0.0. Ready for RESS build 78. **Name**: app and dashboard are called *RESS* everywhere, and the app shows its version name with the build number, and that of RESS too. **Formulas**: for selling, the suggestion for 2027 uses the bare market price, as Zonneplan pays it to private customers; your own formulas stay as they are. **Statistics**: *Gisteren* (yesterday) shows the last battery level of the day. **Smart charging**: after a lost connection, choices you did not start are reset sooner. The app fetches less data, which helps when you are away from home. |
 | 89 | Ready for RESS build 77. **Statistics**: below the energy chart you see the total of each part, for *Morgen* (tomorrow) the forecast, and the level of the battery. **Battery health**: the inverter efficiency per month, for charging, discharging and both together. **RESS settings**: three fields that RESS no longer uses are gone. The battery capacity is 1 to 1000 kWh; if it is 0, *Planning* shows why there is no plan. Swiping first goes along the buttons, from *Gisteren* (yesterday) to *History*, and only then to another page. **Demo**: updated with the new parts. |
 | 88 | Ready for RESS build 73 to 76. **Backup**: *Exporteren* (export) is now called *Backup*. You keep backups on the Cerbo (5 at most), on a USB stick or SD card, or on your phone, and restore them, also on an empty Cerbo. **SD card** and **log** for the administrator, with a message if something is wrong. **Forgotten PIN**: restore it with your date of birth and security question, or with a temporary PIN from the administrator. If your PIN changes elsewhere, the old PIN and the fingerprint no longer work on the phone. **Statistics**: amounts per period, parts you tap open and closed, fixed buttons, and the planned car in the forecast. **History**: everything starts closed, with a chart of the charging. **EV charger**: you see why charging stopped or continues, a message if smart charging stops too early, and afterwards the mode is *Uit* (off). In the RESS plan the charging of the car is pink. **Prices**: an explanation when they are missing, formulas with a start date and correcting amounts. **Weekly full charge** and automatic adjustment are in the RESS settings. The **RESS build** is shown next to that of the app (the number follows from RESS build 77). |
-| 86 | **One export file for app and dashboard** (*Configuratie*, from RESS build 70): what you export in the app can be imported on the dashboard, and the other way round. The file is encrypted with your own PIN; there is no separate password and no expiry date any more. You first see what will change, and nothing changes until you tap *Overnemen* (apply) and confirm *Ben je zeker?* (are you sure). The app adds its own settings; the dashboard skips that part. Files from an older build of the app no longer work. **New phone**: every screen up to and including the first login has *Importeren uit een bestand* (import from a file). With a file from the app the connection is ready at once. With a file from the dashboard you first enter the address of the Cerbo; importing continues after an administrator logs in. **Empty Cerbo** (from RESS build 72): if there is no administrator yet, the app puts the RESS settings and the administrator from the file on it. **Smart charging** (*Slim laden*): *Start timer* waits for the new calculation if you have just changed something; if there is too little time, the choice opens by itself. **History**: a tapped bar slides to the top, and the date and arrows stay in place, so you can browse the days with the same part open. **Demo**: the table with separate cells in JK-BMS is gone, because not every battery reports them. **EV charger**: your choices are only saved when you tap *Start timer*, as on the dashboard; if you do not start, they are dropped as soon as you go to another page (for *Slim laden* from RESS build 71). If a plan on the dashboard is waiting to be started, the app shows it. **RESS settings**: you can only save once the settings of the Cerbo have arrived, and what you type stays when new data comes in. **New access module**: when one is ready, an administrator gets a message and can install it right away (from RESS build 70). |
 
 Older builds are listed in [docs/wijzigingen.md](docs/wijzigingen.md) (in Dutch).
 
@@ -77,6 +79,7 @@ Behind the **?** is a short explanation in text; swipe to see the other pages. Y
 | RESS build 75 or newer | the planned car in Statistics and the plan, an explanation for missing prices, the charging chart, the log, the weekly full charge, formulas with a start date and correcting amounts |
 | RESS build 76 or newer | forgotten PIN, the temporary PIN and smart charging without breaks |
 | RESS build 77 or newer | the build number of RESS next to that of the app |
+| RESS build 78 or newer | the version name of RESS next to the build number |
 | Victron EV Charging Station | EV charger and smart charging |
 | A VPN such as Tailscale | controlling things away from home |
 | VRM account with access token | viewing away from home without VPN, and the DESS plan |
@@ -85,7 +88,7 @@ With an older RESS, the app leaves out what is not there yet.
 
 ## Installing
 
-1. Download the latest APK under **Releases** (`RESS-App_…_build<build>_….apk`) and install it. Allow installing from an unknown source.
+1. Download the latest APK under **Releases** (`RESS-App_…_build<nr>_….apk`) and install it. Allow installing from an unknown source.
 2. On the Cerbo, go to *Settings > Services > MQTT* and turn on *MQTT on LAN*.
 3. Open the app at home on wifi and tap **Verbinding instellen** (set up connection). Enter the address of the Cerbo, with user name and password. Do you have a backup from the app or the dashboard? Then tap **Backup terugzetten** (restore a backup).
 4. Tap your name and enter your PIN. Is your name not there, as with an administrator? Then hold the screen for 5 seconds.
@@ -251,7 +254,7 @@ Kotlin, Jetpack Compose, HiveMQ MQTT, Glance (widgets) and WorkManager.
 - The APK is signed with a private key, so that an update installs over the previous version. That key is not in the repository but in the protected *Actions secrets* `RELEASE_KEYSTORE_BASE64` and `RELEASE_KEYSTORE_PASSWORD`. If you build the app yourself, you sign it with your own key.
 - [docs/ress-mqtt.md](docs/ress-mqtt.md) describes the MQTT messages between the app and RESS (in Dutch).
 - The manual is in `app/src/main/assets/handleiding`, with one file per language and the pictures in `beeld`. Dutch is the basis. Links are written as `[text](page.item)` or `[text](app:page)`.
-- `python3 tools/documentatie.py` checks that the manual and the readmes match in all languages; `--build N` sets the build number.
+- `python3 tools/documentatie.py` checks that the manual and the readmes match in all languages; `--build N` sets the build number; `tools/pdf.py` makes PDFs of the readme and the manual.
 - With every build the five readmes and the manual in five languages are updated, in the same commit.
 
 ## License

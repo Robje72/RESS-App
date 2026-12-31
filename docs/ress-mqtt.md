@@ -1,6 +1,7 @@
 # RESS via MQTT: afspraak tussen app en Node-RED
 
 De app leest de RESS-gegevens van de broker op de Cerbo (thuis via wifi of via VPN; de VRM-broker geeft eigen topics niet door).
+De app abonneert zich op `robosoft/ress/#` en `robosoft/evtimer/#`. De ruwe berichten van externe apparaten (`robosoft/apparaat/#`) haalt hij niet op.
 Alle statusberichten zijn **retained JSON**. Tijden in milliseconden sinds 1970 (UTC), tenzij anders vermeld.
 
 ## `robosoft/ress/status` (elke 30 s, ook als er niets verandert)
@@ -41,6 +42,7 @@ Vanaf RESS build 69 hangt het tempo af van de pagina die in de app open staat: 5
 - `prijzen` (vanaf RESS build 74): `{ vandaag, morgen, zon }`, elk `{ ok: true }` of `{ ok: false, code, kop, reden, volgende, doet }`. De app toont die teksten waar anders de prijzen staan; bij `code: "vroeg"` (morgen, vóór 13:00) geen waarschuwing.
   Vanaf RESS build 77 ook `accu`: `ok: false` met `code: "capaciteit"` als de accucapaciteit op 0 staat. De app toont de teksten bovenaan RESS › Planning; er is dan geen planning.
 - `build` (getal, vanaf RESS build 77): het buildnummer van RESS, voor *RESS build N* op het inlogscherm en onderin Instellingen. De app onthoudt het laatste getal. Ontbreekt het veld, dan staat er *RESS build onbekend*.
+- `versie` (vanaf RESS build 78): `{ nummer, pre, tekst }`. De app toont `tekst` voor het buildnummer, zoals *RESS Pre-release 1.0.0 · Build 78*. Vergelijken gaat altijd op `build`. Ontbreekt het of is het `null`, dan staat er alleen het buildnummer.
 - Na 90 s zonder nieuwe `heartbeat` toont de app "Geen flow".
 
 ## `robosoft/ress/schema`
@@ -134,7 +136,8 @@ SoC in %, `null` = niet gemeten.
 
 - Per uur van nu tot het einde van morgen in kWh: `c` verbruik (zonder laadpaal), `s` zon, `bi`/`bo` accu laden/ontladen, `gi`/`go` afname/teruglevering, `soc` aan het einde van het uur.
 - `ev` per uur en `laadpaal` bovenaan (vanaf RESS build 74): het geplande laden van de auto in kWh; `gi` en `go` rekenen de auto dan mee.
-- `metVerbruik: false`: nog geen eigen metingen, `metZon: false`: geen zonvoorspelling. De app toont dan een streepje in de legenda. Bij de melding *De planning voor morgen wordt nog gemaakt* in `let` ook bij accu laden en ontladen.
+- `metVerbruik: false`: nog geen eigen metingen, `metZon: false`: geen zonvoorspelling. De app toont dan een streepje in de legenda. Ook bij accu laden en ontladen zolang RESS de planning voor morgen nog maakt.
+- `planMorgen` (vanaf RESS build 78): `klaar`, `geen` (geen rendabele cyclus), `maken`, `wacht` (nog geen prijzen) of `null`. Ontbreekt het veld, dan leest de app de melding *De planning voor morgen wordt nog gemaakt* in `let`.
 - `morgen.ok: false`: de knop *Morgen* is grijs en toont `tekst`. Zonder dit bericht geen *Morgen* en geen verwachting bij *Vandaag*.
 
 ## `robosoft/ress/statistieken/kosten` (vanaf RESS build 73)
@@ -245,7 +248,7 @@ die van een andere opdracht als die er intussen bijkwam; de app herkent de uitko
 Ontbreken ze, dan toont de app die blokken niet.
 
 **Vol laden, formules en herstellen**: de stand staat in `instellingen.volLaden`, `instellingen.formulesVanaf` en `instellingen.herstel`, met kant-en-klare zinnen in `regels`. Zonder die velden toont de app de blokken niet.
-De app vult zelf nooit formules in zonder dat de gebruiker erom vraagt. *Formules opnieuw opbouwen* telt vanaf 2027 geen energiebelasting meer op bij verkoop.
+De app vult zelf nooit formules in zonder dat de gebruiker erom vraagt. *Formules opnieuw opbouwen* geeft vanaf 2027 bij verkoop `p` en met zonnebonus `(p+0.02)*1.10`: de kale marktprijs, zoals Zonneplan die aan particulieren betaalt. De terugleveropslag telt alleen mee bij de zonnebonus. Gelijk aan het voorstel van RESS build 78.
 
 Tijdens een leersessie stuurt de app alleen `ververs`; op `accugezondheid/cmd` alleen `stop` en `grafiek`.
 

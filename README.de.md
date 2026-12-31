@@ -1,20 +1,22 @@
 [English](README.md) · [Nederlands](README.nl.md) · **Deutsch** · [Français](README.fr.md) · [Español](README.es.md)
 
-# RESSS – Android-App für Victron mit Cerbo GX
+# RESS-app – Android-App für Victron mit Cerbo GX
 
 Android-App für eine Victron-Anlage mit Cerbo GX, Hausbatterie und EV Charging Station. Die App zeigt Live-Daten vom Cerbo, Statistik und Planung, bedient die Wallbox und arbeitet mit RESS zusammen, der eigenen Steuerung auf dem Cerbo ([RESS-Node_Red-Dashboard](https://github.com/Robje72/RESS-Node_Red-Dashboard)).
 
 > **Nicht von Victron:** RESS ist ein eigenes Projekt von RoboSoftNL. Es ist kein Produkt von Victron Energy und wird von Victron weder empfohlen noch unterstützt. Victron, Cerbo GX und VRM sind Namen von Victron Energy.
 
-> **Hinweis:** Diese README beschreibt Build <!--build-->89<!--/build-->. Die Bildschirmfotos stammen aus der App selbst, mit Beispieldaten. Die Bildschirme der App sind auf Niederländisch; die Anleitung in der App gibt es in fünf Sprachen.
+*RESSS* im Logo steht für RoboSoftNL Energy Storage System Solution.
+
+> **Hinweis:** Diese README beschreibt Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. Die Bildschirmfotos stammen aus der App selbst, mit Beispieldaten. Die Bildschirme der App sind auf Niederländisch; die Anleitung in der App gibt es in fünf Sprachen.
 
 ### Letzte Änderungen
 
 | Build | Änderungen |
 | --- | --- |
+| 90 | Pre-release 1.0.0. Bereit für RESS Build 78. **Name**: App und Dashboard heißen überall *RESS*, und die App zeigt ihren Versionsnamen mit der Buildnummer, auch den von RESS. **Formeln**: Der Vorschlag für 2027 rechnet beim Verkauf mit dem reinen Marktpreis, wie Zonneplan ihn an Privatkunden zahlt; deine eigenen Formeln bleiben, wie sie sind. **Statistik**: Bei *Gisteren* (gestern) steht der letzte Batteriestand des Tages. **Intelligentes Laden**: Nach einer unterbrochenen Verbindung werden nicht gestartete Einstellungen schneller zurückgesetzt. Die App ruft weniger Daten ab, das hilft unterwegs. |
 | 89 | Bereit für RESS Build 77. **Statistik**: Unter dem Energiediagramm steht hinter jedem Teil die Summe, bei *Morgen* die Prognose, und hinter der Batterie der Stand. **Batteriegesundheit**: der Wirkungsgrad der Wechselrichter pro Monat, für Laden, Entladen und beides zusammen. **Einstellungen von RESS**: Drei Felder, die RESS nicht mehr verwendet, sind weg. Die Batteriekapazität ist 1 bis 1000 kWh; steht sie auf 0, siehst du bei *Planning* (Planung), warum es keine Planung gibt. Wischen geht zuerst die Knöpfe entlang, von *Gisteren* (gestern) bis *History*, und erst dann zu einer anderen Seite. **Demo**: mit den neuen Teilen aktualisiert. |
 | 88 | Bereit für RESS Build 73 bis 76. **Backup**: *Exporteren* (exportieren) heißt jetzt *Backup*. Du speicherst Backups auf dem Cerbo (höchstens 5), auf einem USB-Stick oder einer SD-Karte oder auf deinem Telefon und stellst sie wieder her, auch auf einem leeren Cerbo. **SD-Karte** und **Protokoll** für den Administrator, mit einer Meldung, wenn etwas nicht stimmt. **PIN vergessen**: wiederherstellen mit Geburtsdatum und Sicherheitsfrage oder mit einer vorläufigen PIN vom Administrator. Ändert sich deine PIN anderswo, gelten die alte PIN und der Fingerabdruck auf dem Telefon nicht mehr. **Statistik**: Beträge pro Zeitraum, Teile zum Auf- und Zuklappen, feste Knöpfe und das geplante Auto in der Prognose. **History**: alles beginnt geschlossen, mit einem Diagramm des Ladens. **Wallbox**: du siehst, warum das Laden stoppte oder weitergeht, eine Meldung, wenn das smarte Laden zu früh stoppt, und danach steht der Modus auf *Uit* (aus). In der Planung von RESS ist das Laden des Autos rosa. **Preise**: eine Erklärung, wenn sie fehlen, Formeln mit Startdatum und Beträge korrigieren. **Wöchentlich voll laden** und automatisches Anpassen stehen bei den Einstellungen von RESS. Der **Build von RESS** steht neben dem der App (die Zahl folgt ab RESS Build 77). |
-| 86 | **Eine Exportdatei für App und Dashboard** (*Configuratie*, ab RESS Build 70): Was du in der App exportierst, kannst du im Dashboard importieren, und umgekehrt. Die Datei ist mit deiner eigenen PIN verschlüsselt; ein eigenes Passwort und ein Ablaufdatum gibt es nicht mehr. Du siehst zuerst, was sich ändert, und erst nach *Overnemen* (übernehmen) und der Frage *Ben je zeker?* (bist du sicher) ändert sich etwas. Die App fügt ihre eigenen Einstellungen hinzu; das Dashboard überspringt diesen Teil. Dateien aus einem älteren Build der App funktionieren nicht mehr. **Neues Telefon**: Auf jedem Bildschirm bis einschließlich der ersten Anmeldung steht *Importeren uit een bestand* (aus einer Datei importieren). Mit einer Datei aus der App ist die Verbindung sofort fertig. Bei einer Datei vom Dashboard gibst du zuerst die Adresse des Cerbo ein; nach der Anmeldung als Administrator geht das Importieren weiter. **Leerer Cerbo** (ab RESS Build 72): Gibt es noch keinen Administrator, setzt die App die Einstellungen von RESS und den Administrator aus der Datei darauf. **Intelligentes Laden** (*Slim laden*): *Start timer* wartet auf die neue Berechnung, wenn du gerade etwas geändert hast; reicht die Zeit nicht, öffnet sich die Auswahl von selbst. **History**: Ein angetippter Balken rutscht nach oben, Datum und Pfeile bleiben stehen. So blätterst du mit demselben Teil offen durch die Tage. **Demo**: Die Tabelle mit einzelnen Zellen bei JK-BMS ist weg, weil nicht jede Batterie sie meldet. **Wallbox**: Deine Auswahl wird erst bei *Start timer* gespeichert, wie auf dem Dashboard; startest du nicht, verfällt sie, sobald du auf eine andere Seite gehst (bei *Slim laden* ab RESS Build 71). Wartet auf dem Dashboard ein Plan, der noch nicht gestartet ist, siehst du das. **Einstellungen von RESS**: Speichern geht erst, wenn die Einstellungen des Cerbo angekommen sind, und was du tippst, bleibt stehen, wenn neue Daten kommen. **Neues Zugangsmodul**: Steht eines bereit, bekommt ein Administrator eine Meldung und kann es sofort installieren (ab RESS Build 70). |
 
 Ältere Builds stehen in [docs/wijzigingen.md](docs/wijzigingen.md) (auf Niederländisch).
 
@@ -77,6 +79,7 @@ Hinter dem **?** steht eine kurze Erklärung in Text; mit einem Wisch siehst du 
 | RESS Build 75 oder neuer | das geplante Auto in Statistik und Planung, die Erklärung bei fehlenden Preisen, das Ladediagramm, das Protokoll, wöchentlich voll laden, Formeln mit Startdatum und Beträge korrigieren |
 | RESS Build 76 oder neuer | PIN vergessen, die vorläufige PIN und smartes Laden ohne Unterbrechung |
 | RESS Build 77 oder neuer | die Buildnummer von RESS neben der der App |
+| RESS Build 78 oder neuer | der Versionsname von RESS neben der Buildnummer |
 | Victron EV Charging Station | Wallbox und smart laden |
 | Ein VPN wie Tailscale | unterwegs bedienen |
 | VRM-Konto mit Access Token | unterwegs ohne VPN ansehen, und die Planung von DESS |
@@ -85,7 +88,7 @@ Mit einem älteren RESS lässt die App weg, was es noch nicht gibt.
 
 ## Installieren
 
-1. Lade die neueste APK unter **Releases** (`RESS-App_…_build<build>_….apk`) herunter und installiere sie. Erlaube die Installation aus unbekannter Quelle.
+1. Lade die neueste APK unter **Releases** (`RESS-App_…_build<nr>_….apk`) herunter und installiere sie. Erlaube die Installation aus unbekannter Quelle.
 2. Schalte auf dem Cerbo unter *Einstellungen > Services > MQTT* die Option *MQTT on LAN* ein.
 3. Öffne die App zu Hause im WLAN und tippe auf **Verbinding instellen** (Verbindung einrichten). Gib die Adresse des Cerbo ein, mit Benutzername und Passwort. Hast du ein Backup aus der App oder vom Dashboard? Dann tippe auf **Backup terugzetten** (Backup wiederherstellen).
 4. Tippe auf deinen Namen und gib deine PIN ein. Steht dein Name nicht da, wie bei einem Administrator? Dann halte den Bildschirm 5 Sekunden gedrückt.
@@ -251,7 +254,7 @@ Kotlin, Jetpack Compose, HiveMQ MQTT, Glance (Widgets) und WorkManager.
 - Die APK ist mit einem eigenen Schlüssel signiert, damit ein Update über die vorige Version passt. Dieser Schlüssel liegt nicht im Repository, sondern in den geschützten *Actions secrets* `RELEASE_KEYSTORE_BASE64` und `RELEASE_KEYSTORE_PASSWORD`. Wenn du die App selbst baust, signierst du sie mit deinem eigenen Schlüssel.
 - [docs/ress-mqtt.md](docs/ress-mqtt.md) beschreibt die MQTT-Nachrichten zwischen App und RESS (auf Niederländisch).
 - Die Anleitung liegt in `app/src/main/assets/handleiding`, mit einer Datei pro Sprache und den Bildern in `beeld`. Niederländisch ist die Grundlage. Links schreibst du als `[Text](Seite.Teil)` oder `[Text](app:Seite)`.
-- `python3 tools/documentatie.py` prüft, ob Anleitung und READMEs in allen Sprachen übereinstimmen; `--build N` setzt die Buildnummer.
+- `python3 tools/documentatie.py` prüft, ob Anleitung und READMEs in allen Sprachen übereinstimmen; `--build N` setzt die Buildnummer; `tools/pdf.py` erstellt PDFs der README und der Anleitung.
 - Bei jedem Build werden die fünf READMEs und die Anleitung in fünf Sprachen aktualisiert, im selben Commit.
 
 ## Lizenz
