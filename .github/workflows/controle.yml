@@ -1,0 +1,33 @@
+name: Controle
+
+# Bij elk voorstel (pull request): teksten controleren en proefbouwen. Er wordt niets uitgebracht en de echte sleutel is hier niet te gebruiken.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Handleiding en readme's controleren
+        run: python3 tools/documentatie.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Proefbouwen met een wegwerpsleutel
+        env:
+          BUILD_NUMBER: 1
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/proef.p12
+          RELEASE_KEYSTORE_PASSWORD: alleen-voor-deze-proef
+        run: |
+          keytool -genkeypair -keystore "$RELEASE_KEYSTORE_FILE" -storetype PKCS12 -alias ress -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Proef" -storepass "$RELEASE_KEYSTORE_PASSWORD"
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+      - name: Gebruikte onderdelen
+        run: ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath

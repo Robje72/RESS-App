@@ -1,0 +1,183 @@
+[
+  {
+    "id": "rs_tab",
+    "type": "tab",
+    "label": "Victron custom laadplanner",
+    "disabled": false,
+    "info": "Victron custom laadplanner, laadtimer voor de Victron-app.\n\nDe app stuurt de planning naar robosoft/evtimer/set. Deze flow start en stopt de laadpaal zelf op de Cerbo en publiceert elke 30 seconden de toestand op robosoft/evtimer/state (retained).\n\nVereist: Venus OS Large met Node-RED. MQTT op localhost:1883 (lokale broker van de Cerbo)."
+  },
+  {
+    "id": "rs_broker",
+    "type": "mqtt-broker",
+    "name": "Cerbo (localhost)",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "victron-custom-laadplanner",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "rs_in_set",
+    "type": "mqtt in",
+    "z": "rs_tab",
+    "name": "Planning van app",
+    "topic": "robosoft/evtimer/set",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "rs_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "rs_func"
+      ]
+    ]
+  },
+  {
+    "id": "rs_in_state",
+    "type": "mqtt in",
+    "z": "rs_tab",
+    "name": "Laatste toestand (na herstart)",
+    "topic": "robosoft/evtimer/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "rs_broker",
+    "nl": true,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 180,
+    "y": 140,
+    "wires": [
+      [
+        "rs_func"
+      ]
+    ]
+  },
+  {
+    "id": "rs_in_status",
+    "type": "mqtt in",
+    "z": "rs_tab",
+    "name": "Laadpaal status",
+    "topic": "N/+/evcharger/+/Status",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "rs_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 200,
+    "wires": [
+      [
+        "rs_func"
+      ]
+    ]
+  },
+  {
+    "id": "rs_in_mode",
+    "type": "mqtt in",
+    "z": "rs_tab",
+    "name": "Laadpaal modus",
+    "topic": "N/+/evcharger/+/Mode",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "rs_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 260,
+    "wires": [
+      [
+        "rs_func"
+      ]
+    ]
+  },
+  {
+    "id": "rs_tick",
+    "type": "inject",
+    "z": "rs_tab",
+    "name": "Elke 30 s",
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "30",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "5",
+    "topic": "tick",
+    "x": 140,
+    "y": 320,
+    "wires": [
+      [
+        "rs_func"
+      ]
+    ]
+  },
+  {
+    "id": "rs_func",
+    "type": "function",
+    "z": "rs_tab",
+    "name": "Victron custom laadplanner",
+    "func": "// Victron custom laadplanner — draait op de Cerbo (Venus OS Large, Node-RED).\n// Ontvangt de planning van de app op robosoft/evtimer/set en schakelt de laadpaal zelf via MQTT (W/<portal>/evcharger/...).\n// Publiceert elke 30 seconden de toestand (retained) op robosoft/evtimer/state.\nconst RETRY_MS = 5 * 60000, MARGIN = 30000;\nconst now = Date.now();\nconst topic = msg.topic || '';\nlet t = flow.get('timer');\nlet portal = flow.get('portal');\nconst ev = flow.get('ev') || {};\n\nfunction startDone(t) { return t.stopOnly || t.actualStart != null; }\nfunction finished(t) { return t.actualStop != null || t.startSkipped; }\nfunction duration(t) { return Math.max(0, t.plannedStop - t.plannedStart); }\nfunction effectiveStop(t) {\n    const st = t.actualStart;\n    return (!t.stopOnly && t.keepDuration && st != null && st > t.plannedStart) ? st + duration(t) : t.plannedStop;\n}\nfunction publishState() {\n    // Altijd een levensteken, ook zonder planning: anders ziet de app de flow nooit en kan hij geen planning sturen.\n    node.send({ topic: 'robosoft/evtimer/state', retain: true, qos: 1,\n        payload: JSON.stringify({ timer: t || { enabled: false }, heartbeat: now, savedAt: flow.get('savedAt') || 0, ack: flow.get('ack') || 0, portal: portal || '' }) });\n}\nfunction write(path, value) {\n    node.send({ topic: 'W/' + portal + '/' + path, retain: false, qos: 0, payload: JSON.stringify({ value: value }) });\n}\n// Hoofdschakelaar van RESS (vanaf build 69): staat die uit, dan begint er geen timer meer. Een lopende sessie stopt gewoon op tijd.\n// Zonder RESS of met een oudere RESS bestaat de global niet; dan verandert er niets.\nfunction ressUit() {\n    const h = global.get('ress_hoofdschakelaar');\n    return h === false || h === 'uit' || (h !== null && typeof h === 'object' && h.aan === false);\n}\nfunction payloadObj() {\n    if (typeof msg.payload === 'object') return msg.payload;\n    try { return JSON.parse(String(msg.payload)); } catch (e) { return null; }\n}\n\n// 1) Nieuwe planning van de app\nif (topic === 'robosoft/evtimer/set') {\n    const p = payloadObj();\n    if (!p || !p.timer) return null;\n    t = p.timer;\n    if (p.portal) { portal = String(p.portal).toLowerCase(); flow.set('portal', portal); }\n    flow.set('timer', t);\n    flow.set('savedAt', now);\n    flow.set('ack', Number(p.sentAt) || 0);  // bevestiging voor de app (vinkje)\n    node.status({ fill: 'green', shape: 'dot', text: 'planning ontvangen ' + new Date(now).toLocaleTimeString('nl-NL') });\n    // direct verder met de controle hieronder\n}\n// 2) Na een herstart: laatst bekende toestand terugzetten\nelse if (topic === 'robosoft/evtimer/state') {\n    if (!t) {\n        const p = payloadObj();\n        if (p && p.timer) {\n            flow.set('timer', p.timer); flow.set('savedAt', p.savedAt || 0); flow.set('ack', p.ack || 0);\n            if (p.portal && !portal) flow.set('portal', p.portal);\n        }\n    }\n    return null;\n}\n// 3) Laadpaal volgen: N/<portal>/evcharger/<instance>/Status|Mode en het portal-ID\nelse if (topic.startsWith('N/')) {\n    const parts = topic.split('/');\n    if (!portal) { portal = parts[1]; flow.set('portal', portal); }\n    const p = payloadObj();\n    const v = p ? p.value : null;\n    if (parts[2] === 'evcharger') {\n        ev.instance = parts[3];\n        if (parts[4] === 'Status') ev.status = v;\n        if (parts[4] === 'Mode') ev.mode = v;\n        ev.seen = now;\n        flow.set('ev', ev);\n    }\n    return null;\n}\n// 4) Elke 30 seconden: keepalive en de timer\nelse if (topic !== 'tick') return null;\n\nif (topic === 'tick' && portal) {\n    // Eerste keer alles opvragen, daarna alleen wijzigingen\n    const first = !flow.get('kaSent');\n    node.send({ topic: 'R/' + portal + '/keepalive', retain: false, qos: 0,\n        payload: first ? '' : '{\"keepalive-options\":[\"suppress-republish\"]}' });\n    flow.set('kaSent', true);\n}\n\nif (!t) {\n    node.status({ fill: 'grey', shape: 'ring', text: portal ? 'wacht op planning' : 'wacht op planning (Portal ID nog onbekend)' });\n    publishState();\n    return null;\n}\nif (t.enabled && !finished(t) && portal) {\n    let due;\n    if (t.nextRetry) due = now >= t.nextRetry;\n    else if (!startDone(t)) due = now >= t.plannedStart - MARGIN;\n    else due = now >= effectiveStop(t) - MARGIN;\n\n    if (!startDone(t) && ressUit()) {\n        t.startSkipped = true; t.nextRetry = null; t.waitingForCar = false;\n        t.lastError = 'Niet gestart: RESS staat uit. Zet RESS aan en start de timer opnieuw.';\n        flow.set('timer', t);\n    } else if (due && !startDone(t)) {\n        if (!t.keepDuration && now >= t.plannedStop) {\n            t.startSkipped = true; t.nextRetry = null;\n            t.lastError = t.waitingForCar ? 'De auto was niet aangesloten vóór de stoptijd.' : 'Starten lukte niet vóór de stoptijd.';\n        } else if (ev.instance == null) {\n            t.startAttempts = (t.startAttempts || 0) + 1; t.nextRetry = now + RETRY_MS; t.lastError = 'laadpaal niet gevonden'; t.waitingForCar = false;\n        } else if (ev.status === 0) {\n            // Auto niet aangesloten: niet starten, elke 5 minuten opnieuw kijken\n            t.waitingForCar = true; t.nextRetry = now + RETRY_MS; t.lastError = null;\n        } else {\n            const inst = ev.instance;\n            if (ev.mode !== 0) write('evcharger/' + inst + '/Mode', 0);  // eerst Handmatig\n            const p = portal;\n            setTimeout(() => node.send({ topic: 'W/' + p + '/evcharger/' + inst + '/StartStop', retain: false, qos: 0, payload: '{\"value\":1}' }), 1000);\n            t.actualStart = now; t.startAttempts = (t.startAttempts || 0) + 1; t.nextRetry = null; t.lastError = null; t.waitingForCar = false;\n        }\n        flow.set('timer', t);\n    } else if (due && startDone(t)) {\n        if (ev.instance == null) {\n            t.stopAttempts = (t.stopAttempts || 0) + 1; t.nextRetry = now + RETRY_MS; t.lastError = 'laadpaal niet gevonden';\n        } else {\n            write('evcharger/' + ev.instance + '/StartStop', 0);\n            t.actualStop = now; t.stopAttempts = (t.stopAttempts || 0) + 1; t.nextRetry = null; t.lastError = null;\n        }\n        flow.set('timer', t);\n    }\n}\n\nlet text = !t.enabled ? 'uit' : t.startSkipped ? 'niet gestart' : t.actualStop != null ? 'klaar'\n    : t.waitingForCar ? 'wacht op auto' : !startDone(t) ? 'start ' + new Date(t.plannedStart).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })\n    : 'stopt ' + new Date(effectiveStop(t)).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });\nnode.status({ fill: t.enabled ? 'yellow' : 'grey', shape: 'dot', text: text });\npublishState();\nreturn null;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 200,
+    "wires": [
+      [
+        "rs_out"
+      ]
+    ]
+  },
+  {
+    "id": "rs_out",
+    "type": "mqtt out",
+    "z": "rs_tab",
+    "name": "Naar Cerbo",
+    "topic": "",
+    "qos": "",
+    "retain": "",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "rs_broker",
+    "x": 680,
+    "y": 200,
+    "wires": []
+  }
+]

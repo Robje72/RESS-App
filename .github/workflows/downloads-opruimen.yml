@@ -1,0 +1,31 @@
+name: Oude downloads wissen
+
+# Alleen met de hand te starten, na toestemming van RoboSoftNL. Nooit vanzelf bij een build.
+on:
+  workflow_dispatch:
+    inputs:
+      wis:
+        description: Echt wissen (uit = alleen de lijst tonen)
+        type: boolean
+        default: false
+      tot:
+        description: Hoogste build die weg mag
+        type: number
+        default: 0
+
+permissions:
+  contents: write
+
+jobs:
+  opruimen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Oude downloads wissen, de nieuwste 10 blijven
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WIS: ${{ inputs.wis }}
+          TOT: ${{ inputs.tot }}
+        run: |
+          if [ "$WIS" = "true" ]; then extra="--wis"; else extra=""; fi
+          python3 tools/downloads_opruimen.py --repo "$GITHUB_REPOSITORY" --tot "$TOT" $extra

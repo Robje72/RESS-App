@@ -1,0 +1,59 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ '**.md' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Handleiding en readme's controleren
+        run: python3 tools/documentatie.py
+      - name: Buildnummer uit README.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(sed -nE 's/.*<!--build-->([0-9]+)<!--\/build-->.*/\1/p' README.md | head -1)
+          test -n "$n" || { echo "Geen buildnummer in README.md"; exit 1; }
+          if gh release view "build-$n" >/dev/null 2>&1; then echo "Build $n is al uitgebracht. Verhoog eerst het buildnummer."; exit 1; fi
+          echo "BUILD_NUMBER=$n" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Bouwen en ondertekenen
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/ress.p12
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_KEYSTORE_PASSWORD" ]; then
+            echo "De ondertekensleutel ontbreekt. Vul RELEASE_KEYSTORE_BASE64 en RELEASE_KEYSTORE_PASSWORD in bij Settings > Secrets and variables > Actions."; exit 1
+          fi
+          trap 'rm -f "$RELEASE_KEYSTORE_FILE"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RELEASE_KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-configuration-cache --stacktrace
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs "$apk"
+          VERSIE="$(tr -d '\n' < tools/versie.txt)"
+          NAAM="RESS-App_${VERSIE// /-}_build${BUILD_NUMBER}_$(TZ=Europe/Amsterdam date +%Y-%m-%d_%H%M)"
+          cp "$apk" "$NAAM.apk"
+          git archive --format=zip --prefix="$NAAM/" -o "${NAAM}_broncode.zip" HEAD
+          echo "VERSIE=$VERSIE" >> "$GITHUB_ENV"
+          echo "NAAM=$NAAM" >> "$GITHUB_ENV"
+      - name: Uitbrengen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$BUILD_NUMBER" "$NAAM.apk" "${NAAM}_broncode.zip" --target "$GITHUB_SHA" \
+            --title "RESS-app $VERSIE · Build $BUILD_NUMBER" --notes "Download de APK hieronder en installeer hem op je telefoon."
