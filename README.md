@@ -8,15 +8,15 @@ Android app for a Victron installation with a Cerbo GX, home battery and EV Char
 
 *RESSS* in the logo stands for RoboSoftNL Energy Storage System Solution.
 
-> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
+> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
 
 ### Latest changes
 
 | Build | Changes |
 | --- | --- |
+| 91 | **Widgets**: the EV charger widget now belongs by itself to the first person who logs in and may operate, also to an administrator and after restoring a backup. If it does not belong to anyone yet, it says *Geen account* (no account). The figures on both widgets are always refreshed every quarter of an hour. |
 | 90 | Pre-release 1.0.0. Ready for RESS build 78. **Name**: app and dashboard are called *RESS* everywhere, and the app shows its version name with the build number, and that of RESS too. **Formulas**: for selling, the suggestion for 2027 uses the bare market price, as Zonneplan pays it to private customers; your own formulas stay as they are. **Statistics**: *Gisteren* (yesterday) shows the last battery level of the day. **Smart charging**: after a lost connection, choices you did not start are reset sooner. The app fetches less data, which helps when you are away from home. |
 | 89 | Ready for RESS build 77. **Statistics**: below the energy chart you see the total of each part, for *Morgen* (tomorrow) the forecast, and the level of the battery. **Battery health**: the inverter efficiency per month, for charging, discharging and both together. **RESS settings**: three fields that RESS no longer uses are gone. The battery capacity is 1 to 1000 kWh; if it is 0, *Planning* shows why there is no plan. Swiping first goes along the buttons, from *Gisteren* (yesterday) to *History*, and only then to another page. **Demo**: updated with the new parts. |
-| 88 | Ready for RESS build 73 to 76. **Backup**: *Exporteren* (export) is now called *Backup*. You keep backups on the Cerbo (5 at most), on a USB stick or SD card, or on your phone, and restore them, also on an empty Cerbo. **SD card** and **log** for the administrator, with a message if something is wrong. **Forgotten PIN**: restore it with your date of birth and security question, or with a temporary PIN from the administrator. If your PIN changes elsewhere, the old PIN and the fingerprint no longer work on the phone. **Statistics**: amounts per period, parts you tap open and closed, fixed buttons, and the planned car in the forecast. **History**: everything starts closed, with a chart of the charging. **EV charger**: you see why charging stopped or continues, a message if smart charging stops too early, and afterwards the mode is *Uit* (off). In the RESS plan the charging of the car is pink. **Prices**: an explanation when they are missing, formulas with a start date and correcting amounts. **Weekly full charge** and automatic adjustment are in the RESS settings. The **RESS build** is shown next to that of the app (the number follows from RESS build 77). |
 
 Older builds are listed in [docs/wijzigingen.md](docs/wijzigingen.md) (in Dutch).
 
@@ -233,7 +233,7 @@ The app uses the accounts on the Cerbo, the same as the dashboard. You can only 
 
 ## 10. Widgets
 
-- **EV charger**: status with buttons to start and stop, linked to an account.
+- **EV charger**: status with buttons to start and stop, with the rights of an account. By default that is the first account that logs in and may operate; an administrator can choose another one.
 - **Battery**: state of charge, power, voltage and current.
 
 ---

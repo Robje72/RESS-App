@@ -8,15 +8,15 @@ Android-app voor een Victron-installatie met Cerbo GX, thuisaccu en EV Charging 
 
 *RESSS* in het logo staat voor RoboSoftNL Energy Storage System Solution.
 
-> **Let op:** deze README beschrijft Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. De schermafdrukken komen uit de app zelf, met voorbeeldgegevens. De schermen van de app zijn in het Nederlands; de handleiding in de app is er in vijf talen.
+> **Let op:** deze README beschrijft Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. De schermafdrukken komen uit de app zelf, met voorbeeldgegevens. De schermen van de app zijn in het Nederlands; de handleiding in de app is er in vijf talen.
 
 ### Laatste wijzigingen
 
 | Build | Wijzigingen |
 | --- | --- |
+| 91 | **Widgets**: de laadpaalwidget hoort nu vanzelf bij wie als eerste inlogt en mag bedienen, ook bij een beheerder en na het terugzetten van een backup. Hoort hij nog bij niemand, dan staat er *Geen account*. De cijfers op beide widgets worden altijd elk kwartier ververst. |
 | 90 | Pre-release 1.0.0. Klaar voor RESS build 78. **Naam**: app en dashboard heten overal *RESS*, en de app toont haar versienaam met het buildnummer, ook die van RESS. **Formules**: het voorstel voor 2027 rekent bij verkoop met de kale marktprijs, zoals Zonneplan die aan particulieren betaalt; je eigen formules blijven zoals ze zijn. **Statistieken**: bij *Gisteren* staat de laatste accustand van de dag. **Slim laden**: na een weggevallen verbinding gaan niet gestarte keuzes sneller terug. De app haalt minder gegevens op, dat scheelt onderweg. |
 | 89 | Klaar voor RESS build 77. **Statistieken**: onder de grafiek met energie staat achter elk onderdeel het totaal, bij *Morgen* de verwachting, en achter de accu de stand. **Accugezondheid**: het rendement van de omvormers per maand, voor laden, ontladen en samen. **Instellingen van RESS**: drie velden die RESS niet meer gebruikt, zijn weg. De accucapaciteit is 1 tot en met 1000 kWh; staat hij op 0, dan zie je bij *Planning* waarom er geen planning is. Vegen gaat eerst langs de knoppen, van *Gisteren* tot en met *History*, en dan pas naar een andere pagina. **Demo**: bijgewerkt met de nieuwe onderdelen. |
-| 88 | Klaar voor RESS build 73 tot en met 76. **Backup**: *Exporteren* heet nu *Backup*. Je bewaart backups op de Cerbo (hoogstens 5), op een USB-stick of SD-kaart, of op je telefoon, en zet ze terug, ook op een lege Cerbo. **SD-kaart** en **logboek** voor de beheerder, met een melding als er iets mis is. **Pincode vergeten**: herstellen met je geboortedatum en controlevraag, of met een tijdelijke pincode van de beheerder. Wijzigt je pincode ergens anders, dan vervallen de oude pincode en de vingerafdruk op de telefoon. **Statistieken**: bedragen per periode, onderdelen die je open en dicht tikt, vaste knoppen, en de geplande auto in de verwachting. **History**: alles begint dicht, met een grafiek van het laden. **Laadpaal**: je ziet waarom het laden stopte of doorgaat, een melding als Slim laden te vroeg stopt, en daarna staat de stand op *Uit*. In de planning van RESS is het laden van de auto roze. **Prijzen**: uitleg als ze ontbreken, formules met een ingangsdatum en bedragen herstellen. **Wekelijks vol laden** en automatisch bijstellen staan bij de instellingen van RESS. De **build van RESS** staat naast die van de app (het getal volgt vanaf RESS build 77). |
 
 Oudere builds staan in [docs/wijzigingen.md](docs/wijzigingen.md) (Nederlands).
 
@@ -233,7 +233,7 @@ De app gebruikt de accounts van de Cerbo, dezelfde als het dashboard. Inloggen k
 
 ## 10. Widgets
 
-- **Laadpaal**: status met knoppen om te starten en te stoppen, gekoppeld aan een account.
+- **Laadpaal**: status met knoppen om te starten en te stoppen, met de rechten van een account. Dat is vanzelf het account dat als eerste inlogt en mag bedienen; een beheerder kan een ander kiezen.
 - **Accu**: laadtoestand, vermogen, spanning en stroom.
 
 ---

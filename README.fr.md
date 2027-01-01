@@ -8,15 +8,15 @@ Application Android pour une installation Victron avec Cerbo GX, batterie domest
 
 *RESSS* dans le logo signifie RoboSoftNL Energy Storage System Solution.
 
-> **Attention :** ce README décrit Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. Les captures d'écran viennent de l'application elle-même, avec des données d'exemple. Les écrans de l'application sont en néerlandais ; le manuel dans l'application existe en cinq langues.
+> **Attention :** ce README décrit Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. Les captures d'écran viennent de l'application elle-même, avec des données d'exemple. Les écrans de l'application sont en néerlandais ; le manuel dans l'application existe en cinq langues.
 
 ### Dernières modifications
 
 | Build | Modifications |
 | --- | --- |
+| 91 | **Widgets** : le widget de la borne appartient maintenant de lui-même à la première personne qui se connecte et qui peut commander, y compris un administrateur et après la restauration d'une sauvegarde. S'il n'appartient encore à personne, il affiche *Geen account* (aucun compte). Les valeurs des deux widgets sont toujours actualisées tous les quarts d'heure. |
 | 90 | Pre-release 1.0.0. Prêt pour RESS build 78. **Nom** : l'application et le tableau de bord s'appellent partout *RESS*, et l'application affiche son nom de version avec le numéro de build, ainsi que celui de RESS. **Formules** : pour la vente, la proposition pour 2027 utilise le prix du marché brut, comme Zonneplan le paie aux particuliers ; vos propres formules restent telles quelles. **Statistiques** : *Gisteren* (hier) affiche le dernier niveau de batterie de la journée. **Charge intelligente** : après une connexion perdue, les choix non lancés sont remis à zéro plus vite. L'application récupère moins de données, ce qui aide en déplacement. |
 | 89 | Prêt pour RESS build 77. **Statistiques** : sous le graphique de l'énergie figure le total de chaque partie, pour *Morgen* (demain) la prévision, et le niveau de la batterie. **Santé de la batterie** : le rendement des onduleurs par mois, pour la charge, la décharge et les deux ensemble. **Réglages de RESS** : trois champs que RESS n'utilise plus ont disparu. La capacité de la batterie va de 1 à 1000 kWh ; si elle est à 0, *Planning* montre pourquoi il n'y a pas de planning. Balayer parcourt d'abord les boutons, de *Gisteren* (hier) à *History*, puis seulement les autres pages. **Démo** : mise à jour avec les nouveautés. |
-| 88 | Prêt pour RESS build 73 à 76. **Sauvegarde** : *Exporteren* (exporter) s'appelle maintenant *Backup*. Vous gardez les sauvegardes sur le Cerbo (5 au plus), sur une clé USB ou une carte SD, ou sur votre téléphone, et vous les restaurez, aussi sur un Cerbo vide. **Carte SD** et **journal** pour l'administrateur, avec un message en cas de problème. **Code PIN oublié** : rétablissez-le avec votre date de naissance et votre question de sécurité, ou avec un code provisoire de l'administrateur. Si votre code PIN change ailleurs, l'ancien code et l'empreinte ne sont plus valables sur le téléphone. **Statistiques** : montants par période, parties à ouvrir et fermer, boutons fixes, et la voiture prévue dans la prévision. **History** : tout est fermé au départ, avec un graphique de la charge. **Borne** : vous voyez pourquoi la charge s'est arrêtée ou continue, un message si la charge intelligente s'arrête trop tôt, et ensuite le mode est sur *Uit* (arrêt). Dans le planning de RESS, la charge de la voiture est en rose. **Prix** : une explication s'ils manquent, des formules avec une date de début et la correction des montants. **Charge complète chaque semaine** et ajustement automatique dans les réglages de RESS. Le **build de RESS** s'affiche à côté de celui de l'application (le numéro suit à partir de RESS build 77). |
 
 Les builds plus anciens se trouvent dans [docs/wijzigingen.md](docs/wijzigingen.md) (en néerlandais).
 
@@ -233,7 +233,7 @@ L'application utilise les comptes du Cerbo, les mêmes que le tableau de bord. S
 
 ## 10. Widgets
 
-- **Borne de recharge** : état avec boutons pour démarrer et arrêter, lié à un compte.
+- **Borne de recharge** : état avec boutons pour démarrer et arrêter, avec les droits d'un compte. Par défaut, c'est le premier compte qui se connecte et qui peut commander ; un administrateur peut en choisir un autre.
 - **Batterie** : état de charge, puissance, tension et courant.
 
 ---

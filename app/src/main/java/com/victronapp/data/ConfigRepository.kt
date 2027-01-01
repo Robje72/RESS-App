@@ -58,10 +58,7 @@ class ConfigRepository(private val store: SecureStore) {
             name = x.name, role = x.role, active = true, pinSalt = salt, pinHash = Hasher.hash(pin, salt), defaultPin = false, pinAt = at,
         )
         update { c ->
-            c.copy(
-                accounts = if (old == null) c.accounts + acc else c.accounts.map { if (it.id == id) acc else it },
-                widget = if (c.widget.accountId == null && x.role == Role.USER) c.widget.copy(accountId = id) else c.widget,
-            )
+            c.copy(accounts = if (old == null) c.accounts + acc else c.accounts.map { if (it.id == id) acc else it })
         }
         return acc
     }

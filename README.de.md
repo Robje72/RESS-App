@@ -8,15 +8,15 @@ Android-App für eine Victron-Anlage mit Cerbo GX, Hausbatterie und EV Charging 
 
 *RESSS* im Logo steht für RoboSoftNL Energy Storage System Solution.
 
-> **Hinweis:** Diese README beschreibt Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. Die Bildschirmfotos stammen aus der App selbst, mit Beispieldaten. Die Bildschirme der App sind auf Niederländisch; die Anleitung in der App gibt es in fünf Sprachen.
+> **Hinweis:** Diese README beschreibt Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. Die Bildschirmfotos stammen aus der App selbst, mit Beispieldaten. Die Bildschirme der App sind auf Niederländisch; die Anleitung in der App gibt es in fünf Sprachen.
 
 ### Letzte Änderungen
 
 | Build | Änderungen |
 | --- | --- |
+| 91 | **Widgets**: Das Wallbox-Widget gehört jetzt von selbst zu dem, der sich zuerst anmeldet und bedienen darf, auch zu einem Administrator und nach dem Zurücksetzen eines Backups. Gehört es noch niemandem, steht dort *Geen account* (kein Konto). Die Werte auf beiden Widgets werden immer jede Viertelstunde aktualisiert. |
 | 90 | Pre-release 1.0.0. Bereit für RESS Build 78. **Name**: App und Dashboard heißen überall *RESS*, und die App zeigt ihren Versionsnamen mit der Buildnummer, auch den von RESS. **Formeln**: Der Vorschlag für 2027 rechnet beim Verkauf mit dem reinen Marktpreis, wie Zonneplan ihn an Privatkunden zahlt; deine eigenen Formeln bleiben, wie sie sind. **Statistik**: Bei *Gisteren* (gestern) steht der letzte Batteriestand des Tages. **Intelligentes Laden**: Nach einer unterbrochenen Verbindung werden nicht gestartete Einstellungen schneller zurückgesetzt. Die App ruft weniger Daten ab, das hilft unterwegs. |
 | 89 | Bereit für RESS Build 77. **Statistik**: Unter dem Energiediagramm steht hinter jedem Teil die Summe, bei *Morgen* die Prognose, und hinter der Batterie der Stand. **Batteriegesundheit**: der Wirkungsgrad der Wechselrichter pro Monat, für Laden, Entladen und beides zusammen. **Einstellungen von RESS**: Drei Felder, die RESS nicht mehr verwendet, sind weg. Die Batteriekapazität ist 1 bis 1000 kWh; steht sie auf 0, siehst du bei *Planning* (Planung), warum es keine Planung gibt. Wischen geht zuerst die Knöpfe entlang, von *Gisteren* (gestern) bis *History*, und erst dann zu einer anderen Seite. **Demo**: mit den neuen Teilen aktualisiert. |
-| 88 | Bereit für RESS Build 73 bis 76. **Backup**: *Exporteren* (exportieren) heißt jetzt *Backup*. Du speicherst Backups auf dem Cerbo (höchstens 5), auf einem USB-Stick oder einer SD-Karte oder auf deinem Telefon und stellst sie wieder her, auch auf einem leeren Cerbo. **SD-Karte** und **Protokoll** für den Administrator, mit einer Meldung, wenn etwas nicht stimmt. **PIN vergessen**: wiederherstellen mit Geburtsdatum und Sicherheitsfrage oder mit einer vorläufigen PIN vom Administrator. Ändert sich deine PIN anderswo, gelten die alte PIN und der Fingerabdruck auf dem Telefon nicht mehr. **Statistik**: Beträge pro Zeitraum, Teile zum Auf- und Zuklappen, feste Knöpfe und das geplante Auto in der Prognose. **History**: alles beginnt geschlossen, mit einem Diagramm des Ladens. **Wallbox**: du siehst, warum das Laden stoppte oder weitergeht, eine Meldung, wenn das smarte Laden zu früh stoppt, und danach steht der Modus auf *Uit* (aus). In der Planung von RESS ist das Laden des Autos rosa. **Preise**: eine Erklärung, wenn sie fehlen, Formeln mit Startdatum und Beträge korrigieren. **Wöchentlich voll laden** und automatisches Anpassen stehen bei den Einstellungen von RESS. Der **Build von RESS** steht neben dem der App (die Zahl folgt ab RESS Build 77). |
 
 Ältere Builds stehen in [docs/wijzigingen.md](docs/wijzigingen.md) (auf Niederländisch).
 
@@ -233,7 +233,7 @@ Die App verwendet die Konten des Cerbo, dieselben wie das Dashboard. Anmelden ge
 
 ## 10. Widgets
 
-- **Wallbox**: Status mit Knöpfen zum Starten und Stoppen, verknüpft mit einem Konto.
+- **Wallbox**: Status mit Knöpfen zum Starten und Stoppen, mit den Rechten eines Kontos. Das ist von selbst das erste Konto, das sich anmeldet und bedienen darf; ein Administrator kann ein anderes wählen.
 - **Batterie**: Ladezustand, Leistung, Spannung und Strom.
 
 ---

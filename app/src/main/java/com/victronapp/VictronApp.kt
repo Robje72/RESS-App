@@ -9,11 +9,15 @@ import com.victronapp.security.SecureStore
 import com.victronapp.victron.ConnectionManager
 import com.victronapp.victron.SnapshotStore
 import com.victronapp.victron.VrmStats
+import androidx.glance.appwidget.updateAll
 import com.victronapp.widget.WidgetRefreshWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -112,6 +116,10 @@ class VictronApp : Application() {
                 if (p == "laadpaal") was = true
                 else if (was) { kotlinx.coroutines.delay(1_000); was = false; activeTimer.leave(); ress.smart.leave() }
             }
+        }
+        // Ander account bij de widget, of een andere rol: meteen laten zien
+        scope.launch {
+            repo.config.map { c -> c.widget to c.accounts.map { it.id to it.role } }.distinctUntilChanged().drop(1).collect { com.victronapp.widget.VictronWidget().updateAll(this@VictronApp) }
         }
         // Namen, rollen en actief van de Cerbo overnemen in de accounts op de telefoon (voor rechten, vingerafdruk en onderweg inloggen).
         scope.launch { cerbo.list.collect { syncAccounts() } }

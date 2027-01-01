@@ -87,6 +87,8 @@ class SessionManager(private val repo: ConfigRepository) {
         lastActivity = SystemClock.elapsedRealtime()
         _session.value = Session(account)
         if (repo.config.value.deviceAccountId != account.id) repo.update { it.copy(deviceAccountId = account.id) }
+        // Hoort de widget nog bij niemand (nieuwe telefoon, of een backup teruggezet), dan bij wie het eerst inlogt en mag bedienen
+        if (account.role.canControl && repo.config.value.widget.accountId == null) repo.update { it.copy(widget = it.widget.copy(accountId = account.id)) }
     }
 
     /** Inloggen na een al gecontroleerde pincode plus Authenticator-code (beheerder met standaardpincode). */

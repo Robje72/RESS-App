@@ -8,15 +8,15 @@ Aplicación Android para una instalación Victron con Cerbo GX, batería domést
 
 *RESSS* en el logotipo significa RoboSoftNL Energy Storage System Solution.
 
-> **Atención:** este README describe Pre-release 1.0.0 · Build <!--build-->90<!--/build-->. Las capturas son de la propia aplicación, con datos de ejemplo. Las pantallas de la aplicación están en neerlandés; el manual dentro de la aplicación está en cinco idiomas.
+> **Atención:** este README describe Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. Las capturas son de la propia aplicación, con datos de ejemplo. Las pantallas de la aplicación están en neerlandés; el manual dentro de la aplicación está en cinco idiomas.
 
 ### Últimos cambios
 
 | Build | Cambios |
 | --- | --- |
+| 91 | **Widgets**: el widget del cargador pertenece ahora por sí solo a la primera persona que inicia sesión y puede manejar, también a un administrador y después de restaurar una copia de seguridad. Si todavía no pertenece a nadie, pone *Geen account* (sin cuenta). Los valores de los dos widgets se actualizan siempre cada cuarto de hora. |
 | 90 | Pre-release 1.0.0. Listo para RESS build 78. **Nombre**: la aplicación y el panel se llaman *RESS* en todas partes, y la aplicación muestra su nombre de versión con el número de build, y también el de RESS. **Fórmulas**: para la venta, la propuesta para 2027 usa el precio de mercado sin más, como lo paga Zonneplan a particulares; tus propias fórmulas no cambian. **Estadísticas**: en *Gisteren* (ayer) aparece el último nivel de batería del día. **Carga inteligente**: tras perder la conexión, lo que no has iniciado se restablece antes. La aplicación descarga menos datos, lo que ayuda fuera de casa. |
 | 89 | Listo para RESS build 77. **Estadísticas**: debajo del gráfico de energía aparece el total de cada parte, en *Morgen* (mañana) la previsión, y el nivel de la batería. **Salud de la batería**: el rendimiento de los inversores por mes, para la carga, la descarga y ambas juntas. **Ajustes de RESS**: han desaparecido tres campos que RESS ya no usa. La capacidad de la batería va de 1 a 1000 kWh; si está en 0, *Planning* (planificación) muestra por qué no hay planificación. Al deslizar recorres primero los botones, de *Gisteren* (ayer) a *History*, y solo después pasas a otra página. **Demo**: actualizada con las novedades. |
-| 88 | Listo para RESS build 73 a 76. **Copia de seguridad**: *Exporteren* (exportar) se llama ahora *Backup*. Guardas copias en el Cerbo (5 como máximo), en una memoria USB o tarjeta SD, o en tu teléfono, y las restauras, también en un Cerbo vacío. **Tarjeta SD** y **registro** para el administrador, con un aviso si algo va mal. **PIN olvidado**: recupéralo con tu fecha de nacimiento y tu pregunta de seguridad, o con un PIN provisional del administrador. Si tu PIN cambia en otro sitio, el PIN antiguo y la huella dejan de valer en el teléfono. **Estadísticas**: importes por periodo, partes que se abren y cierran, botones fijos y el coche previsto en la previsión. **History**: todo empieza cerrado, con un gráfico de la carga. **Cargador**: ves por qué la carga paró o continúa, un aviso si la carga inteligente para demasiado pronto, y después el modo queda en *Uit* (apagado). En la planificación de RESS, la carga del coche es rosa. **Precios**: una explicación cuando faltan, fórmulas con fecha de inicio y corregir importes. **Carga completa semanal** y ajuste automático en los ajustes de RESS. El **build de RESS** aparece junto al de la aplicación (el número llega a partir de RESS build 77). |
 
 Los builds anteriores están en [docs/wijzigingen.md](docs/wijzigingen.md) (en neerlandés).
 
@@ -233,7 +233,7 @@ La aplicación usa las cuentas del Cerbo, las mismas que el panel. Solo se puede
 
 ## 10. Widgets
 
-- **Cargador**: estado con botones para iniciar y parar, vinculado a una cuenta.
+- **Cargador**: estado con botones para iniciar y parar, con los permisos de una cuenta. Por defecto es la primera cuenta que inicia sesión y puede manejar; un administrador puede elegir otra.
 - **Batería**: estado de carga, potencia, tensión y corriente.
 
 ---

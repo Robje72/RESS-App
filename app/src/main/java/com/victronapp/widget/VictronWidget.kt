@@ -13,6 +13,7 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
@@ -126,7 +127,7 @@ class VictronWidget : GlanceAppWidget() {
             Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                 Tile(
                     GlanceModifier.defaultWeight(),
-                    label = if (linked) VictronState.evStatusText(state.evStatus) else "Geen rechten",
+                    label = if (linked) VictronState.evStatusText(state.evStatus) else "Geen account",
                     value = if (linked && !allowed) "Kijken" else if (charging) "Stop" else "Start",
                     bg = ColorProvider(if (!allowed) Color(0xFF4A5872) else if (charging) Color(0xFFE8590C) else Color(0xFF2F6FD6)),
                     onClick = click,
@@ -306,7 +307,9 @@ object WidgetExecutor {
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as VictronApp
-        if (app.repo.own.widget.accountId == null) return Result.success()
+        // Geen widget op het startscherm: niets te verversen. Een gekoppeld account is alleen nodig om te bedienen
+        val placed = GlanceAppWidgetManager(applicationContext).let { it.getGlanceIds(VictronWidget::class.java).isNotEmpty() || it.getGlanceIds(AccuWidget::class.java).isNotEmpty() }
+        if (!placed) return Result.success()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val mqtt = VictronMqtt(scope)
         val cfg = app.repo.own.connection
