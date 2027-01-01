@@ -131,7 +131,7 @@ p.rstatus | Status | Wat RESS nu doet, waarom, en wat er hierna komt.
 p.rstatus.modus | Actieve modus | Laden, ontladen, wachten of een handmatige stand, en tot wanneer. Daaronder heeft elk apparaat een eigen regel: de accu, de laadpaal en de zon.
 p.rstatus.accu | Accu | Hoe vol de accu is en hoeveel kWh er in zit.
 p.rstatus.setpoint | Grid setpoint en Min SoC | De twee waarden die RESS nu naar de Cerbo stuurt: hoeveel stroom er van het net mag komen, en hoe leeg de accu mag worden.
-p.rstatus.volgende | Volgende actie | Het volgende blok, met eindtijd en doel. Tik erop voor alle laad- en ontlaadblokken van vandaag en morgen. **Reserve** in oranje betekent: gepland, maar er is nu geen energie voor over.
+p.rstatus.volgende | Volgende actie | Het volgende blok, met eindtijd en doel. Tik erop voor alle laad- en ontlaadblokken van vandaag en morgen. **Reserve** in oranje betekent: gepland, maar er is nu geen energie voor over. // Bij een blok dat al geweest is, staat wat er echt in of uit de accu ging. Dit werkt vanaf RESS build 79.
 p.rstatus.zon | Zonuren en naladen | Tussen welke tijden de [zonnebonus](rbed.bonus) geldt. **Naladen** betekent dat RESS na 100% nog even doorlaadt tot de accu echt vol is. Achter **Zonnebonus dit jaar** staat hoeveel kWh er al meetelt, als je een [maximum](rset.bonusmax) hebt ingevuld.
 p.rbed | Bediening | Zelf ingrijpen. Dit kan alleen thuis of via VPN, en alleen als [je rol](rollen) dat mag.
 p.rbed.dess | Dynamic ESS | **Aan**: Victron stuurt via VRM. **Uit**: RESS stuurt met de [eigen planning](sturing).

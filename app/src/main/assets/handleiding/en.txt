@@ -131,7 +131,7 @@ p.rstatus | Status | What RESS is doing now, why, and what comes next.
 p.rstatus.modus | Active mode (Actieve modus) | Charging, discharging, waiting or a manual mode, and until when. Below that every device has its own line: the battery, the EV charger and solar.
 p.rstatus.accu | Battery (Accu) | How full the battery is and how many kWh it holds.
 p.rstatus.setpoint | Grid setpoint and Min SoC | The two values RESS is sending to the Cerbo: how much power may come from the grid, and how empty the battery may get.
-p.rstatus.volgende | Next action (Volgende actie) | The next block, with end time and target. Tap it for all charging and discharging blocks of today and tomorrow. **Reserve** in orange means: planned, but there is no energy to spare for it now.
+p.rstatus.volgende | Next action (Volgende actie) | The next block, with end time and target. Tap it for all charging and discharging blocks of today and tomorrow. **Reserve** in orange means: planned, but there is no energy to spare for it now. // For a block that has passed, you see what really went into or out of the battery. This works from RESS build 79.
 p.rstatus.zon | Solar hours and topping up (Zonuren, naladen) | Between which times the [solar bonus](rbed.bonus) applies. **Naladen** means that after 100% RESS keeps charging for a while until the battery is truly full. **Zonnebonus dit jaar** (solar bonus this year) shows how many kWh already count, if you entered a [maximum](rset.bonusmax).
 p.rbed | Controls (Bediening) | Stepping in yourself. This is only possible at home or through VPN, and only if [your role](rollen) allows it.
 p.rbed.dess | Dynamic ESS | **Aan** (on): Victron is in control through VRM. **Uit** (off): RESS is in control with its [own plan](sturing).

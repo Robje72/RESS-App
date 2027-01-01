@@ -63,7 +63,7 @@ Vanaf RESS build 69 hangt het tempo af van de pagina die in de app open staat: 5
 } ] }
 ```
 
-- 96 kwartieren per dag. `kwh` is positief, ook bij ontladen; `modus` zegt de richting.
+- 96 kwartieren per dag. `kwh` is positief, ook bij ontladen; `modus` zegt de richting. Van een voorbij kwartier is het vanaf RESS build 79 de gemeten energie in of uit de accu; daarvoor stond er bij een los laadkwartier 0.
 - Prijzen in €/kWh inclusief btw en opslagen.
 - `zon`: verwachte zonopbrengst in dat kwartier in kWh (bruto, uurvermogen in W / 4000). `0` = geen zon, `null` of afwezig = geen voorspelling.
   De werkelijke opbrengst haalt de app uit `robosoft/ress/statistieken/kwartieren` (`Pc + Pb + Pg`).
@@ -196,7 +196,7 @@ Op een nieuwe telefoon, tot de eerste inlog, leest de app alleen het deel `app`;
 en daarna `overnemen` met `token` en `metAccount: true`, allebei zonder `beheerder`. Een oudere module antwoordt "Er is geen actieve Beheerder"; de app verwijst dan naar het dashboard. Is er intussen wel een Beheerder, dan komt `code: "beheerder"`.
 
 **Backups op de Cerbo, stick of kaart** (vanaf RESS build 73): `backups` (de lijst, `max: 5`), `backupMaken` (`plek`, `app`), `backupOphalen`, `backupToevoegen` (een backup van de telefoon), `backupKopieren` en `backupWissen`, en `importeer` met `backup: { plek, naam }`.
-Het deel van de app komt bij `importeer` terug in `app`. `code: "vol"` = er staan er al 5 op de Cerbo; er wordt nooit vanzelf een gewist. Zolang er geen Beheerder is, werken `backups` en `importeer` met `backup` zonder `beheerder`.
+De naam van een backup is vanaf RESS build 79 (toegangsmodule 1.5.1) `RESS-Backup_Pre-release-1.0.0_build79_JJJJ-MM-DD_UUMM.json`, daarvoor `ress-backup_build73_…`. De app toont de naam en stuurt hem ongewijzigd terug, en leest er niets uit. Het deel van de app komt bij `importeer` terug in `app`. `code: "vol"` = er staan er al 5 op de Cerbo; er wordt nooit vanzelf een gewist. Zolang er geen Beheerder is, werken `backups` en `importeer` met `backup` zonder `beheerder`.
 
 **SD-kaart** (vanaf RESS build 73): de app toont `status.sdKaart` en stuurt `kaartGezien`, `kaartAfmelden`, `kaartGebruiken`, `kaartVergeten` en `geschiedenisTerug`. Vanaf RESS build 78 ook `oudste` (`JJJJ-MM`) en `bijnaVol` (`{ soort, maand }`, met `soort` `datum`, `lang`, `termijn`, `nu` of `onbekend`), voor *Oudste maand op de kaart* en *Bijna vol*. De pop-up komt na het inloggen als Beheerder als `probleem` gevuld is en `gezien` niet `true`.
 
