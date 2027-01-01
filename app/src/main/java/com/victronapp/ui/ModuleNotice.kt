@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.victronapp.VictronApp
 import com.victronapp.ui.theme.VC
+import com.victronapp.victron.RessData
 import com.victronapp.victron.RessLink
 import com.victronapp.victron.RessModule
 import com.victronapp.victron.RessTransfer
@@ -25,24 +26,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** De nieuwere toegangsmodule, zolang RESS rechtstreeks bereikbaar is en opdrachten aanneemt. */
-@Composable
-private fun newerModule(app: VictronApp): RessModule? {
-    val data by app.ress.data.collectAsState()
+private fun newerModule(app: VictronApp, data: RessData): RessModule? {
     val now = System.currentTimeMillis()
     return data.status?.module?.takeIf { !app.repo.isDemo && app.ress.link(now) == RessLink.LIVE && app.ress.off(now) == null && app.ress.learning() == null }
 }
 
 /** Vanaf RESS build 82 kan de app Node-RED herstarten. */
-@Composable
-private fun canRestart(app: VictronApp) = app.ress.data.collectAsState().value.status?.nodeRed != null
+private fun canRestart(data: RessData) = data.status?.nodeRed != null
 
 /** Er staat een nieuwe toegangsmodule klaar: een beheerder krijgt vanzelf een melding en kan hem plaatsen, net als op het dashboard (RESS build 72). */
 @Composable
 fun ModuleUpdate(app: VictronApp, isAdmin: Boolean) {
-    val m = newerModule(app)
+    val data by app.ress.data.collectAsState()
+    val m = newerModule(app, data)
     val scope = rememberCoroutineScope()
-    val canRestart = canRestart(app)
-    val blocked = app.ress.data.collectAsState().value.status?.backupBlocked == true
+    val canRestart = canRestart(data)
+    val blocked = data.status?.backupBlocked == true
     var pin by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -96,8 +95,9 @@ fun ModuleUpdate(app: VictronApp, isAdmin: Boolean) {
 /** Regel in Instellingen, Backup: blijft staan nadat de melding met Later is gesloten. */
 @Composable
 fun ModuleLine(app: VictronApp) {
-    val m = newerModule(app) ?: return
-    val canRestart = canRestart(app)
+    val data by app.ress.data.collectAsState()
+    val m = newerModule(app, data) ?: return
+    val canRestart = canRestart(data)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (m.placed) "Toegangsmodule ${m.newer} staat klaar. " + (if (canRestart) "Start Node-RED nog één keer opnieuw." else "Zet Node-RED op de GX nog een keer uit en aan.") else "Er staat een nieuwe toegangsmodule klaar: versie ${m.newer}.",

@@ -242,7 +242,7 @@ Retained: `{ v, ts, controleTs, aan, items }`. Een item loopt nog als `eind` `nu
 
 ## Node-RED herstarten: `robosoft/ress/installatie/cmd` (vanaf RESS build 82, app build 92)
 
-`actie: "herstart"` met `beheerder: { naam, pincode }`. Het eerste antwoord is `ok: false`, `code: "bevestig"`, met in `loopt` wat er nu loopt. Na *Herstarten* stuurt de app hetzelfde met `bevestigd: true`; het antwoord is `ok: true` met `start`.
+`actie: "herstart"` met `beheerder: { naam, pincode }`. Het eerste antwoord is `ok: false`, `code: "bevestig"`, met in `loopt` wat er nu loopt. Na *Herstarten* stuurt de app hetzelfde met `bevestigd: true`; het antwoord is `ok: true` met `start`. Laadt de auto zonder net uit de accu (noodladen, RESS build 82), dan weigert RESS met `code: "nood"`; de app toont de tekst uit `fout`. In het verloop kan dan de reden *Geen net op de omvormers* staan.
 
 - Klaar: `status.nodeRed.gestart` is anders dan `start` en `herstart` is `false`. Niet gelukt: RESS meldt zich na 2 minuten nog met dezelfde `gestart`. Na 5 minuten zonder antwoord zegt de app dat het langer duurt dan normaal.
 - Tot die tijd stuurt de app geen opdrachten aan RESS.
