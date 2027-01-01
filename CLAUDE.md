@@ -31,6 +31,7 @@
 - **GitHub** (RoboSoftNL, 31 dec. 2026): alleen de nieuwste build staat als bestand op `main`. Oudere builds staan in de geschiedenis van `main`, niet in aparte branches. Wissen van branches of downloads alleen na toestemming van RoboSoftNL.
 - **Openbare repository**: alleen *RoboSoftNL* is als naam zichtbaar. Zet nooit een voor- of achternaam, e-mailadres, adres of echt netwerkadres in een bestand, commit, release of voorstel;
   gebruik als auteur van een commit alleen een noreply-adres. Voorbeelden zijn altijd verzonnen.
+- **Geen links naar Claude** (RoboSoftNL, 1 jan. 2027): zet in commits, voorstellen en releases van deze repository geen links naar Claude en geen regels als `Claude-Session`.
 - **Ondertekensleutel**: staat alleen in de Actions secrets `RELEASE_KEYSTORE_BASE64` en `RELEASE_KEYSTORE_PASSWORD`, met een kopie bij RoboSoftNL. Nooit in de repository, een log of een bericht zetten.
 - **Licenties**: komt er een onderdeel (dependency) bij, zet het met de licentie in `app/src/main/assets/licenties.txt`.
 - Nooit wachtwoorden, tokens, het VRM Portal ID, adressen of `ess_dashboard_instellingen.json` committen.
