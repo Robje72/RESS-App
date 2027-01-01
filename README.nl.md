@@ -8,15 +8,15 @@ Android-app voor een Victron-installatie met Cerbo GX, thuisaccu en EV Charging 
 
 *RESSS* in het logo staat voor RoboSoftNL Energy Storage System Solution.
 
-> **Let op:** deze README beschrijft Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. De schermafdrukken komen uit de app zelf, met voorbeeldgegevens. De schermen van de app zijn in het Nederlands; de handleiding in de app is er in vijf talen.
+> **Let op:** deze README beschrijft Pre-release 1.0.0 · Build <!--build-->92<!--/build-->. De schermafdrukken komen uit de app zelf, met voorbeeldgegevens. De schermen van de app zijn in het Nederlands; de handleiding in de app is er in vijf talen.
 
 ### Laatste wijzigingen
 
 | Build | Wijzigingen |
 | --- | --- |
+| 92 | Klaar voor RESS build 82. **Verloop** bij *Planning*: per dag en per kwartier wat gepland was naast wat er echt gebeurde, met de reden als het anders ging. **Waarschuwing**: laadt of ontlaadt de accu niet zoals gepland, dan meldt de app dat op elke pagina en bij *Status* (beide vanaf RESS build 80). **Starttijd aanpassen vanaf** bij *Cyclusmarges*: zo verschuift de planning niet meer voor een paar tienden van een cent. Bij handmatig laden rekent de app met het vermogen dat de accu echt haalt (beide vanaf RESS build 81). **Node-RED herstarten** bij *Instellingen*, alleen voor een beheerder (vanaf RESS build 82). |
 | 91 | Klaar voor RESS build 79. **Externe apparaten** (alleen beheerder): eigen apparaten, zoals bij een warmtepomp, koppelen en zien wat ze meten. **Accustand van de auto**: met een OBD2-dongle vult *Accu bij aanvang* zichzelf in, en *Gegevens uit de auto* toont de rest. **Zonnebonus**: een maximum per jaar, met bij *Status* hoeveel er al meetelt. **SD-kaart**: de oudste maand en wanneer de kaart bijna vol is. Deze vier werken vanaf RESS build 78. **Verbinding**: komt wifi of VPN terug, dan stapt de app vanzelf over van VRM, en een melding zegt wat je kunt doen. **Backup**: je kiest altijd zelf waar hij komt. **Widgets**: de laadpaalwidget hoort nu vanzelf bij wie als eerste inlogt en mag bedienen, ook bij een beheerder en na het terugzetten van een backup. Hoort hij nog bij niemand, dan staat er *Geen account*. De cijfers op beide widgets worden altijd elk kwartier ververst. |
 | 90 | Pre-release 1.0.0. Klaar voor RESS build 78. **Naam**: app en dashboard heten overal *RESS*, en de app toont haar versienaam met het buildnummer, ook die van RESS. **Formules**: het voorstel voor 2027 rekent bij verkoop met de kale marktprijs, zoals Zonneplan die aan particulieren betaalt; je eigen formules blijven zoals ze zijn. **Statistieken**: bij *Gisteren* staat de laatste accustand van de dag. **Slim laden**: na een weggevallen verbinding gaan niet gestarte keuzes sneller terug. De app haalt minder gegevens op, dat scheelt onderweg. |
-| 89 | Klaar voor RESS build 77. **Statistieken**: onder de grafiek met energie staat achter elk onderdeel het totaal, bij *Morgen* de verwachting, en achter de accu de stand. **Accugezondheid**: het rendement van de omvormers per maand, voor laden, ontladen en samen. **Instellingen van RESS**: drie velden die RESS niet meer gebruikt, zijn weg. De accucapaciteit is 1 tot en met 1000 kWh; staat hij op 0, dan zie je bij *Planning* waarom er geen planning is. Vegen gaat eerst langs de knoppen, van *Gisteren* tot en met *History*, en dan pas naar een andere pagina. **Demo**: bijgewerkt met de nieuwe onderdelen. |
 
 Oudere builds staan in [docs/wijzigingen.md](docs/wijzigingen.md) (Nederlands).
 
@@ -80,6 +80,9 @@ Achter de **?** staat korte uitleg in tekst; met een veeg zie je die van de ande
 | RESS build 76 of nieuwer | pincode vergeten, de tijdelijke pincode en Slim laden aan één stuk |
 | RESS build 77 of nieuwer | het buildnummer van RESS naast dat van de app |
 | RESS build 78 of nieuwer | de versienaam van RESS naast het buildnummer, externe apparaten, de accustand uit de auto, een maximum voor de zonnebonus en de oudste maand op de SD-kaart |
+| RESS build 80 of nieuwer | het verloop van een dag (gepland naast werkelijk) en de waarschuwing als de accu de planning niet volgt |
+| RESS build 81 of nieuwer | *Starttijd aanpassen vanaf*, en rekenen met het laadvermogen dat de accu echt haalt |
+| RESS build 82 of nieuwer | Node-RED herstarten vanuit de app |
 | Victron EV Charging Station | Laadpaal en Slim laden |
 | Een VPN zoals Tailscale | onderweg bedienen |
 | VRM-account met access token | onderweg kijken zonder VPN, en de planning van DESS |
@@ -169,11 +172,11 @@ Het middelste tabblad heet **DESS** (groen, Victron stuurt via VRM) of **RESS** 
 
 ## 6. RESS
 
-<img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS Bediening"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse">
+<img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS Bediening"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse"> <img src="app/src/main/assets/handleiding/beeld/rplan2.png" width="210" alt="Verloop">
 
-- **Status**: wat RESS doet, waarom en wat er hierna komt, met een regel per apparaat. Ook hoeveel zonnebonus er dit jaar al meetelt, als er een maximum is.
+- **Status**: wat RESS doet, waarom en wat er hierna komt, met een regel per apparaat. Ook hoeveel zonnebonus er dit jaar al meetelt, als er een maximum is. Volgt de accu de planning niet, dan staat dat bovenaan in een rood kader.
 - **Bediening**: Dynamic ESS en zonnebonus aan of uit, en handmatig laden, ontladen of wachten met een aftelklok.
-- **Planning**: de prijzen van twee dagen met de blokken, de accu en de cycli. Het laden van de auto is roze.
+- **Planning**: de prijzen van twee dagen met de blokken, de accu en de cycli. Het laden van de auto is roze. Met **Verloop** zie je per dag en per kwartier wat gepland was naast wat er echt gebeurde.
 - **Analyse**: de controles van RESS, het ontlaadplan en de laatste 25 meldingen.
 - **Instellingen** (tandwiel, alleen beheerder): dezelfde velden als op het dashboard. Na *Opslaan* meldt de app of RESS de waarden heeft bewaard. Hier staan ook formules met een ingangsdatum, bedragen herstellen, wekelijks vol laden, een maximum voor de zonnebonus, externe apparaten en het logboek.
 
@@ -193,6 +196,7 @@ Bedienen werkt met *Lokaal* en *VPN*. Via *VRM* zie je de laatst bekende gegeven
 | Backup | backups maken en terugzetten: op de Cerbo, een USB-stick, SD-kaart of deze telefoon; uitwisselbaar met het dashboard |
 | SD-kaart | toestand van de kaart in de Cerbo, oudste maand, wanneer hij bijna vol is, afmelden en ontbrekende geschiedenis terugzetten |
 | App resetten | alles op deze telefoon wissen |
+| Node-RED | RESS op de Cerbo opnieuw starten als het niet goed meer reageert |
 
 Onderaan staan **Handleiding**, **Vergrendelen**, **Afmelden** en de build van de app en van RESS. Een gebruiker of gast ziet alleen Profiel.
 
@@ -208,7 +212,7 @@ De app probeert eerst *Lokaal*, dan *VPN* en dan *VRM*. Een VPN geldt als een di
   4. Open de link op het scherm en verbind de Cerbo met hetzelfde account. Zet bij Tailscale voor de Cerbo *Disable key expiry* aan, anders moet je hem na 180 dagen opnieuw aanmelden.
   5. Vul het Tailscale-adres van de Cerbo in bij *VPN* en tik op **Test**. Poorten openzetten in je router is niet nodig; doe dat ook niet.
 - **Andere app**: gegevens tot 5 minuten oud blijven staan als je terugkomt; de verbinding herstelt op de achtergrond.
-- **Tempo**: hoe vaak gegevens verversen stel je op het dashboard in (*Instellingen > 8. Verversen*).
+- **Tempo**: hoe vaak gegevens verversen stel je op het dashboard in (*Instellingen > 8. Dataverbruik*).
 
 ## 9. Inloggen en rollen
 

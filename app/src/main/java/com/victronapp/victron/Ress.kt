@@ -120,7 +120,17 @@ data class RessStatus(
     val gaps: RessGaps? = null,
     /** null = er is geen maximum ingevuld, of RESS stuurt het niet (t/m build 77). */
     val bonusMax: BonusMax? = null,
+    /** Wat de accu bij laden uit het net echt haalde (vanaf RESS build 81). */
+    val reached: ReachedPower = ReachedPower(),
+    /** null = RESS kan Node-RED niet herstarten (t/m build 81). */
+    val nodeRed: NodeRed? = null,
 )
+
+/** Gehaald laadvermogen in W aan de accukant, overdag en 's nachts; null = te weinig gemeten, of de accu haalt het ingestelde vermogen. */
+data class ReachedPower(val day: Double? = null, val night: Double? = null) {
+    /** Waar de app mee rekent: nooit meer dan is ingesteld. */
+    fun charge(isDay: Boolean, set: Double): Double = (if (isDay) day else night)?.takeIf { it > 0 && it < set } ?: set
+}
 
 /** Het maximum van de zonnebonus per kalenderjaar (vanaf RESS build 78), in kWh. used: null tot de teller loopt. reached: het maximum is bereikt. text: uitleg van RESS. */
 data class BonusMax(val max: Double, val used: Double?, val reached: Boolean, val text: String) {
@@ -239,8 +249,8 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
         set(v) {
             if (field == v) return
             field = v
-            history.forget(); recalc.close()
-            rebuild(); rebuildStats(); rebuildForecast(); rebuildSmart(); rebuildHealth(); rebuildDevices()
+            history.forget(); recalc.close(); restart.reset()
+            rebuild(); rebuildStats(); rebuildForecast(); rebuildSmart(); rebuildHealth(); rebuildDevices(); rebuildAlerts()
             demoJob?.cancel()
             // Een knop in de demo werkt meteen; verder schuift de demo mee met de klok
             demoJob = if (v) scope.launch {
@@ -263,7 +273,26 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
 
     /** Externe apparaten, alleen voor een beheerder. */
     val devices = DeviceStore(this)
+
+    /** Waarschuwingen over de planning; null = RESS stuurt ze niet (t/m build 79). */
+    private val _alerts = MutableStateFlow<RessWarnings?>(null)
+    val alerts: StateFlow<RessWarnings?> = _alerts
+    /** De waarschuwingen waarvan de gebruiker op deze telefoon op Gezien tikte; alleen die RESS nu nog noemt. */
+    private val _seenAlerts = MutableStateFlow(prefs.getString("gezien_planning", "").orEmpty().split('\n').filter { it.isNotBlank() }.toSet())
+    val seenAlerts: StateFlow<Set<String>> = _seenAlerts
+    fun markAlertSeen(mark: String) {
+        val known = _alerts.value?.items.orEmpty().map { it.mark }
+        _seenAlerts.value = _seenAlerts.value.filter { it in known }.toSet() + mark
+        if (!demo) prefs.edit().putString("gezien_planning", _seenAlerts.value.joinToString("\n")).apply()
+    }
+
+    /** Node-RED herstarten, alleen voor een beheerder. */
+    val restart = RestartStore(this, scope)
+    /** Node-RED sluit af of start: RESS antwoordt dan niet en de bewaarde berichten zijn oud. */
+    val restarting: Boolean get() = restart.busy || _data.value.status.let { it?.nodeRed?.closing == true && System.currentTimeMillis() - it.heartbeat < RestartStore.SLOW_MS }
     private var lastDevices: String? = null
+    /** Alleen in het geheugen: een oude waarschuwing zegt niets over nu. */
+    private var lastAlerts: String? = null
 
     /** Bericht dat RESS in deze verbinding stuurde; null = nog niet binnen. */
     fun received(topic: String): String? = conn.mqtt.extra.value[topic]
@@ -295,6 +324,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
                 if (store(listOf(HealthStore.TOPIC))) rebuildHealth()
                 // Niet bewaren: het bericht komt op elke telefoon, maar is alleen voor een beheerder
                 m[DeviceStore.TOPIC]?.takeIf { it != lastDevices }?.let { lastDevices = it; rebuildDevices() }
+                m[RessWarnings.TOPIC]?.takeIf { it != lastAlerts }?.let { lastAlerts = it; rebuildAlerts() }
                 smart.retryReset()
             }
         }
@@ -307,6 +337,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
         if (conn.state.value is ConnState.Restoring) return RessLink.RESTORING
         if (conn.state.value !is ConnState.Connected) return RessLink.OFFLINE
         if (!conn.mqtt.isLocal) return RessLink.VRM
+        if (restarting) return RessLink.UNREACHABLE
         val hb = _data.value.status?.heartbeat ?: 0
         return if (now - hb <= ALIVE_MS) RessLink.LIVE else RessLink.UNREACHABLE
     }
@@ -376,6 +407,9 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
     /** Dagen terugkijken in Statistieken. */
     val history = HistoryStore(this)
 
+    /** Een dag gepland naast werkelijk. */
+    val course = CourseStore(this)
+
     /**
      * Vraag aan de flow; wacht op het antwoord met hetzelfde id. Andere telefoons krijgen hun antwoord op hetzelfde topic.
      * null = niet thuis of via VPN, of geen antwoord binnen [timeoutMs].
@@ -405,7 +439,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
         RessLink.RESTORING -> "de verbinding wordt nog hersteld. Probeer het zo opnieuw."
         RessLink.OFFLINE -> if (conn.state.value is ConnState.Connecting) "de app is nog aan het verbinden. Probeer het zo opnieuw."
             else "er is geen verbinding. Zet wifi of VPN aan en tik bovenin op Offline om opnieuw te verbinden."
-        RessLink.UNREACHABLE -> "RESS op de Cerbo antwoordt niet. Kijk of Node-RED draait en probeer het over een minuut opnieuw."
+        RessLink.UNREACHABLE -> if (restarting) "Node-RED herstart nu. Probeer het over 2 minuten opnieuw." else "RESS op de Cerbo antwoordt niet. Kijk of Node-RED draait en probeer het over een minuut opnieuw."
         RessLink.LIVE -> "probeer het opnieuw."
     }
 
@@ -431,14 +465,16 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
 
     /** Andere Cerbo ingesteld zonder in te loggen: de bewaarde gegevens (met o.a. adres en VRM-site) van de telefoon halen. */
     fun forget() {
-        raw.clear(); lastDevices = null
+        raw.clear(); lastDevices = null; lastAlerts = null; _seenAlerts.value = emptySet(); restart.reset()
         prefs.edit().clear().apply()
-        rebuild(); rebuildForecast(); rebuildSmart(); rebuildHealth(); rebuildDevices(); _stats.value = CerboStats(); _money.value = null; history.forget()
+        rebuild(); rebuildForecast(); rebuildSmart(); rebuildHealth(); rebuildDevices(); rebuildAlerts(); _stats.value = CerboStats(); _money.value = null; history.forget()
     }
 
     private fun rebuildForecast() {
         _forecast.value = if (demo) EnergyForecast.demo(System.currentTimeMillis()) else EnergyForecast.parse(raw[EnergyForecast.TOPIC])
     }
+
+    private fun rebuildAlerts() { _alerts.value = if (demo) null else RessWarnings.parse(lastAlerts) }
 
     private fun rebuildDevices() = devices.load(lastDevices, demo)
 
@@ -512,6 +548,8 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
                 knowsBackups = o.has("sdKaart"),
                 card = SdCard.of(o.optJSONObject("sdKaart")),
                 bonusMax = o.optJSONObject("zonnebonusMax")?.let { b -> b.dbl("max")?.takeIf { it > 0 }?.let { BonusMax(it, b.dbl("gebruikt"), (b.dbl("bereikt") ?: 0.0) > 0, b.str("tekst")) } },
+                reached = o.optJSONObject("laadvermogen")?.let { ReachedPower(it.dbl("dag"), it.dbl("nacht")) } ?: ReachedPower(),
+                nodeRed = if (!o.has("nodeRed")) null else o.optJSONObject("nodeRed").let { n -> NodeRed(n?.dbl("gestart")?.toLong()?.takeIf { it > 0 }, n?.optBoolean("herstart", false) == true) },
                 reportsRecalc = o.has("installatie"),
                 gaps = o.optJSONObject("prijzen")?.let { p -> RessGaps(gap(p, "vandaag"), gap(p, "morgen"), gap(p, "zon"), gap(p, "accu")) },
             )
@@ -630,7 +668,7 @@ data class PlanLine(val start: Long, val mode: String, val price: Double?, val w
 
 /**
  * Het (ont)laadplan zoals op het dashboard: elk kwartier van nu tot en met het laatste laad- of ontlaadkwartier, ook elk wachtkwartier.
- * Het vermogen komt uit de instellingen, bij ontladen vandaag uit de live verdeling. De prijs bij ontladen is wat er overblijft na
+ * Het vermogen komt uit de instellingen, bij laden is het wat de accu echt haalt als dat minder is, bij ontladen vandaag uit de live verdeling. De prijs bij ontladen is wat er overblijft na
  * verlies en slijtage, net als op het dashboard. Leeg = er is niets gepland.
  */
 fun RessData.planLines(now: Long, zone: ZoneId = ZoneId.of("Europe/Amsterdam")): List<PlanLine> {
@@ -650,7 +688,7 @@ fun RessData.planLines(now: Long, zone: ZoneId = ZoneId.of("Europe/Amsterdam")):
         val isDay = if (day <= night) m in day until night else m >= day || m < night
         val mode = q.mode.lowercase()
         val watt = when (mode) {
-            "laden" -> Math.abs(num(if (isDay) "ladenDag" else "ladenNacht") ?: 0.0)
+            "laden" -> Math.abs(num(if (isDay) "ladenDag" else "ladenNacht") ?: 0.0).let { status?.reached?.charge(isDay, it) ?: it }
             "ontladen" -> {
                 val live = if (at.toLocalDate() == today) analysis?.planRows?.find { it.time == "%02d:%02d".format(at.hour, at.minute) }?.watt else null
                 -Math.abs(live ?: num(if (isDay) "ontladenDag" else "ontladenNacht") ?: 0.0)

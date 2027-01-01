@@ -8,15 +8,15 @@ Application Android pour une installation Victron avec Cerbo GX, batterie domest
 
 *RESSS* dans le logo signifie RoboSoftNL Energy Storage System Solution.
 
-> **Attention :** ce README décrit Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. Les captures d'écran viennent de l'application elle-même, avec des données d'exemple. Les écrans de l'application sont en néerlandais ; le manuel dans l'application existe en cinq langues.
+> **Attention :** ce README décrit Pre-release 1.0.0 · Build <!--build-->92<!--/build-->. Les captures d'écran viennent de l'application elle-même, avec des données d'exemple. Les écrans de l'application sont en néerlandais ; le manuel dans l'application existe en cinq langues.
 
 ### Dernières modifications
 
 | Build | Modifications |
 | --- | --- |
+| 92 | Prêt pour RESS build 82. **Déroulement** (*Verloop*) à *Planning* (plan) : par jour et par quart d'heure, ce qui était prévu à côté de ce qui s'est vraiment passé, avec la raison si c'était différent. **Avertissement** : si la batterie ne se charge ou ne se décharge pas comme prévu, l'application le signale sur chaque page et à *Status* (les deux à partir de RESS build 80). **Adapter l'heure de début à partir de** (*Starttijd aanpassen vanaf*) à *Cyclusmarges* (marges de cycle) : le plan ne se décale plus pour quelques dixièmes de centime. En charge manuelle, l'application calcule avec la puissance que la batterie atteint vraiment (les deux à partir de RESS build 81). **Redémarrer Node-RED** à *Instellingen* (réglages), réservé à l'administrateur (à partir de RESS build 82). |
 | 91 | Prêt pour RESS build 79. **Appareils externes** (administrateur seulement) : associer vos propres appareils, par exemple sur une pompe à chaleur, et voir ce qu'ils mesurent. **Niveau de batterie de la voiture** : avec un dongle OBD2, *Accu bij aanvang* (batterie au départ) se remplit tout seul, et *Gegevens uit de auto* (données de la voiture) montre le reste. **Bonus solaire** : un maximum par an, avec dans *Status* ce qui compte déjà. **Carte SD** : le mois le plus ancien et quand la carte sera presque pleine. Ces quatre points fonctionnent à partir de RESS build 78. **Connexion** : si le wifi ou le VPN revient, l'application quitte VRM d'elle-même, et un message dit ce que vous pouvez faire. **Sauvegarde** : vous choisissez toujours où elle va. **Widgets** : le widget de la borne appartient maintenant de lui-même à la première personne qui se connecte et qui peut commander, y compris un administrateur et après la restauration d'une sauvegarde. S'il n'appartient encore à personne, il affiche *Geen account* (aucun compte). Les valeurs des deux widgets sont toujours actualisées tous les quarts d'heure. |
 | 90 | Pre-release 1.0.0. Prêt pour RESS build 78. **Nom** : l'application et le tableau de bord s'appellent partout *RESS*, et l'application affiche son nom de version avec le numéro de build, ainsi que celui de RESS. **Formules** : pour la vente, la proposition pour 2027 utilise le prix du marché brut, comme Zonneplan le paie aux particuliers ; vos propres formules restent telles quelles. **Statistiques** : *Gisteren* (hier) affiche le dernier niveau de batterie de la journée. **Charge intelligente** : après une connexion perdue, les choix non lancés sont remis à zéro plus vite. L'application récupère moins de données, ce qui aide en déplacement. |
-| 89 | Prêt pour RESS build 77. **Statistiques** : sous le graphique de l'énergie figure le total de chaque partie, pour *Morgen* (demain) la prévision, et le niveau de la batterie. **Santé de la batterie** : le rendement des onduleurs par mois, pour la charge, la décharge et les deux ensemble. **Réglages de RESS** : trois champs que RESS n'utilise plus ont disparu. La capacité de la batterie va de 1 à 1000 kWh ; si elle est à 0, *Planning* montre pourquoi il n'y a pas de planning. Balayer parcourt d'abord les boutons, de *Gisteren* (hier) à *History*, puis seulement les autres pages. **Démo** : mise à jour avec les nouveautés. |
 
 Les builds plus anciens se trouvent dans [docs/wijzigingen.md](docs/wijzigingen.md) (en néerlandais).
 
@@ -80,6 +80,9 @@ Derrière le **?** se trouve une courte explication en texte ; un balayage montr
 | RESS build 76 ou plus récent | le code PIN oublié, le code provisoire et la charge intelligente sans interruption |
 | RESS build 77 ou plus récent | le numéro de build de RESS à côté de celui de l'application |
 | RESS build 78 ou plus récent | le nom de version de RESS à côté du numéro de build, les appareils externes, le niveau de batterie lu dans la voiture, un maximum pour le bonus solaire et le mois le plus ancien sur la carte SD |
+| RESS build 80 ou plus récent | le déroulement d'un jour (le prévu à côté du réel) et l'avertissement si la batterie ne suit pas le plan |
+| RESS build 81 ou plus récent | *Starttijd aanpassen vanaf* (adapter l'heure de début à partir de), et le calcul avec la puissance de charge que la batterie atteint vraiment |
+| RESS build 82 ou plus récent | redémarrer Node-RED depuis l'application |
 | Victron EV Charging Station | la borne et la charge intelligente |
 | Un VPN comme Tailscale | commander en déplacement |
 | Compte VRM avec access token | regarder en déplacement sans VPN, et le plan de DESS |
@@ -169,11 +172,11 @@ L'onglet du milieu s'appelle **DESS** (vert, Victron pilote par VRM) ou **RESS**
 
 ## 6. RESS
 
-<img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="État"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="Commande de RESS"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Plan"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse">
+<img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="État"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="Commande de RESS"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Plan"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse"> <img src="app/src/main/assets/handleiding/beeld/rplan2.png" width="210" alt="Déroulement">
 
-- **Status** (état) : ce que fait RESS, pourquoi et ce qui vient ensuite, avec une ligne par appareil. Aussi combien de bonus solaire compte déjà cette année, s'il y a un maximum.
+- **Status** (état) : ce que fait RESS, pourquoi et ce qui vient ensuite, avec une ligne par appareil. Aussi combien de bonus solaire compte déjà cette année, s'il y a un maximum. Si la batterie ne suit pas le plan, c'est affiché en haut dans un cadre rouge.
 - **Bediening** (commande) : Dynamic ESS et bonus solaire activés ou non, et charge, décharge ou attente manuelle avec un compte à rebours.
-- **Planning** (plan) : les prix de deux jours avec les blocs, la batterie et les cycles. La charge de la voiture est en rose.
+- **Planning** (plan) : les prix de deux jours avec les blocs, la batterie et les cycles. La charge de la voiture est en rose. **Verloop** (déroulement) montre par jour et par quart d'heure ce qui était prévu à côté de ce qui s'est vraiment passé.
 - **Analyse** : les contrôles de RESS, le plan de décharge et les 25 derniers messages.
 - **Instellingen** (roue dentée, administrateur seulement) : les mêmes champs que sur le tableau de bord. Après *Opslaan* (enregistrer), l'application indique si RESS a gardé les valeurs. Vous y trouvez aussi les formules avec une date de début, la correction des montants, la charge complète chaque semaine, un maximum pour le bonus solaire, les appareils externes et le journal.
 
@@ -193,6 +196,7 @@ Commander fonctionne avec *Lokaal* et *VPN*. Par *VRM*, vous voyez les dernière
 | Backup (sauvegarde) | faire et restaurer des sauvegardes : sur le Cerbo, une clé USB, une carte SD ou ce téléphone ; échangeables avec le tableau de bord |
 | SD-kaart (carte SD) | état de la carte dans le Cerbo, mois le plus ancien, quand elle sera presque pleine, éjection et restauration de l'historique manquant |
 | App resetten (réinitialiser) | tout effacer sur ce téléphone |
+| Node-RED | redémarrer RESS sur le Cerbo quand il ne réagit plus bien |
 
 Tout en bas se trouvent **Handleiding** (manuel), **Vergrendelen** (verrouiller), **Afmelden** (se déconnecter) et le build de l'application et de RESS. Un utilisateur ou un invité ne voit que Profiel.
 
@@ -208,7 +212,7 @@ L'application essaie d'abord *Lokaal*, puis *VPN*, puis *VRM*. Un VPN compte com
   4. Ouvrez le lien affiché à l'écran et reliez le Cerbo au même compte. Dans Tailscale, activez *Disable key expiry* pour le Cerbo, sinon il faut le reconnecter après 180 jours.
   5. Saisissez l'adresse Tailscale du Cerbo sous *VPN* et touchez **Test**. Il n'est pas nécessaire d'ouvrir des ports sur votre routeur ; ne le faites pas.
 - **Autre application** : les données de 5 minutes au plus restent affichées à votre retour ; la connexion se rétablit en arrière-plan.
-- **Rythme** : vous réglez la fréquence d'actualisation sur le tableau de bord (*Paramètres > 8. Actualisation*).
+- **Rythme** : vous réglez la fréquence d'actualisation sur le tableau de bord (*Paramètres > 8. Consommation de données*).
 
 ## 9. Se connecter et rôles
 

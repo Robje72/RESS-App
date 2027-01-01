@@ -74,6 +74,10 @@ class VictronApp : Application() {
     /** Bestand van de app met zijn pincode, net geopend op een nieuwe telefoon: is de Cerbo nog leeg, dan gaat het daar ook in. Alleen in het geheugen. */
     var pendingEmpty by androidx.compose.runtime.mutableStateOf<Pair<org.json.JSONObject, String>?>(null)
 
+    /** Dag waarvan Verloop open staat bij RESS Planning; null = dicht. */
+    var courseDay by androidx.compose.runtime.mutableStateOf<java.time.LocalDate?>(null)
+    /** Het venster Node-RED herstarten staat open. */
+    var restartOpen by androidx.compose.runtime.mutableStateOf(false)
     /** Pagina die de handleiding wil openen (zelfde sleutels), of null. */
     var goTo by androidx.compose.runtime.mutableStateOf<String?>(null)
     /** Gebruikers van de Cerbo (RESS-toegangsmodule); null-lijst = accounts op de telefoon. */

@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun MainScreen(app: VictronApp, biometric: Biometric) {
     // Na vergrendelen of afmelden is de handleiding weer dicht
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.manual = null } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.manual = null; app.courseDay = null; app.restartOpen = false } }
     val session by app.sessions.session.collectAsState()
     val health by app.ress.health.data.collectAsState()
     val rights = remember(session) { roleRights(session) }
@@ -145,6 +145,8 @@ private fun MainPages(app: VictronApp, biometric: Biometric) {
     ModuleUpdate(app, s.isAdmin && !s.demo)
     SdCardNotice(app, s.isAdmin && !s.demo)
     ForgottenNotice(app)
+    WarningNotice(app)
+    if (s.isAdmin) RestartDialog(app)
     if (showRess) {
         androidx.compose.runtime.CompositionLocalProvider(LocalControlLock provides controlLock) { RessScreen(app, s.isAdmin) { if (app.stayInSettings) showSettings = true; app.stayInSettings = false; showRess = false } }
         return

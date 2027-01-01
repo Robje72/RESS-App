@@ -8,15 +8,15 @@ Android app for a Victron installation with a Cerbo GX, home battery and EV Char
 
 *RESSS* in the logo stands for RoboSoftNL Energy Storage System Solution.
 
-> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->91<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
+> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->92<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
 
 ### Latest changes
 
 | Build | Changes |
 | --- | --- |
+| 92 | Ready for RESS build 82. **Progress** (*Verloop*) at *Planning*: per day and per quarter hour what was planned next to what really happened, with the reason if it went differently. **Warning**: if the battery does not charge or discharge as planned, the app says so on every page and at *Status* (both from RESS build 80). **Adjust start time from** (*Starttijd aanpassen vanaf*) at *Cyclusmarges* (cycle margins): the plan no longer shifts for a few tenths of a cent. When charging manually, the app calculates with the power the battery really reaches (both from RESS build 81). **Restart Node-RED** at *Instellingen* (settings), for an administrator only (from RESS build 82). |
 | 91 | Ready for RESS build 79. **External devices** (administrator only): link devices of your own, for example at a heat pump, and see what they measure. **Battery level of the car**: with an OBD2 dongle *Accu bij aanvang* (battery at start) fills itself in, and *Gegevens uit de auto* (data from the car) shows the rest. **Solar bonus**: a maximum per year, with how much already counts at *Status*. **SD card**: the oldest month and when the card is almost full. These four work from RESS build 78. **Connection**: when wifi or VPN comes back, the app switches from VRM by itself, and a message says what you can do. **Backup**: you always choose where it goes. **Widgets**: the EV charger widget now belongs by itself to the first person who logs in and may operate, also to an administrator and after restoring a backup. If it does not belong to anyone yet, it says *Geen account* (no account). The figures on both widgets are always refreshed every quarter of an hour. |
 | 90 | Pre-release 1.0.0. Ready for RESS build 78. **Name**: app and dashboard are called *RESS* everywhere, and the app shows its version name with the build number, and that of RESS too. **Formulas**: for selling, the suggestion for 2027 uses the bare market price, as Zonneplan pays it to private customers; your own formulas stay as they are. **Statistics**: *Gisteren* (yesterday) shows the last battery level of the day. **Smart charging**: after a lost connection, choices you did not start are reset sooner. The app fetches less data, which helps when you are away from home. |
-| 89 | Ready for RESS build 77. **Statistics**: below the energy chart you see the total of each part, for *Morgen* (tomorrow) the forecast, and the level of the battery. **Battery health**: the inverter efficiency per month, for charging, discharging and both together. **RESS settings**: three fields that RESS no longer uses are gone. The battery capacity is 1 to 1000 kWh; if it is 0, *Planning* shows why there is no plan. Swiping first goes along the buttons, from *Gisteren* (yesterday) to *History*, and only then to another page. **Demo**: updated with the new parts. |
 
 Older builds are listed in [docs/wijzigingen.md](docs/wijzigingen.md) (in Dutch).
 
@@ -80,6 +80,9 @@ Behind the **?** is a short explanation in text; swipe to see the other pages. Y
 | RESS build 76 or newer | forgotten PIN, the temporary PIN and smart charging without breaks |
 | RESS build 77 or newer | the build number of RESS next to that of the app |
 | RESS build 78 or newer | the version name of RESS next to the build number, external devices, the battery level from the car, a maximum for the solar bonus and the oldest month on the SD card |
+| RESS build 80 or newer | the progress of a day (planned next to actual) and the warning if the battery does not follow the plan |
+| RESS build 81 or newer | *Starttijd aanpassen vanaf* (adjust start time from), and calculating with the charging power the battery really reaches |
+| RESS build 82 or newer | restarting Node-RED from the app |
 | Victron EV Charging Station | EV charger and smart charging |
 | A VPN such as Tailscale | controlling things away from home |
 | VRM account with access token | viewing away from home without VPN, and the DESS plan |
@@ -169,11 +172,11 @@ The middle tab is called **DESS** (green, Victron is in control through VRM) or 
 
 ## 6. RESS
 
-<img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS controls"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analysis">
+<img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS controls"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analysis"> <img src="app/src/main/assets/handleiding/beeld/rplan2.png" width="210" alt="Progress">
 
-- **Status**: what RESS is doing, why and what comes next, with one line per device. Also how much solar bonus already counts this year, if there is a maximum.
+- **Status**: what RESS is doing, why and what comes next, with one line per device. Also how much solar bonus already counts this year, if there is a maximum. If the battery does not follow the plan, you see that at the top in a red frame.
 - **Bediening** (controls): Dynamic ESS and solar bonus on or off, and manual charging, discharging or waiting with a countdown clock.
-- **Planning**: the prices of two days with the blocks, the battery and the cycles. The charging of the car is pink.
+- **Planning**: the prices of two days with the blocks, the battery and the cycles. The charging of the car is pink. **Verloop** (progress) shows per day and per quarter hour what was planned next to what really happened.
 - **Analyse** (analysis): the checks by RESS, the discharge plan and the last 25 messages.
 - **Instellingen** (gear, administrator only): the same fields as on the dashboard. After *Opslaan* (save) the app reports whether RESS has stored the values. This is also where you find formulas with a start date, correcting amounts, the weekly full charge, a maximum for the solar bonus, external devices and the log.
 
@@ -193,6 +196,7 @@ Controlling works with *Lokaal* and *VPN*. Through *VRM* you see the last known 
 | Backup | making and restoring backups: on the Cerbo, a USB stick, SD card or this phone; interchangeable with the dashboard |
 | SD-kaart (SD card) | state of the card in the Cerbo, oldest month, when it is almost full, ejecting it and restoring missing history |
 | App resetten (reset app) | erasing everything on this phone |
+| Node-RED | restarting RESS on the Cerbo when it no longer responds well |
 
 At the bottom you find **Handleiding** (manual), **Vergrendelen** (lock), **Afmelden** (log out) and the build of the app and of RESS. A user or guest only sees Profiel.
 
@@ -208,7 +212,7 @@ The app tries *Lokaal* first, then *VPN* and then *VRM*. A VPN counts as a direc
   4. Open the link on the screen and connect the Cerbo to the same account. In Tailscale, turn on *Disable key expiry* for the Cerbo, otherwise you have to log it in again after 180 days.
   5. Enter the Tailscale address of the Cerbo under *VPN* and tap **Test**. You do not need to open ports in your router, so do not.
 - **Another app**: data up to 5 minutes old stays on screen when you return; the connection is restored in the background.
-- **Rate**: you set how often data refreshes on the dashboard (*Settings > 8. Refresh*).
+- **Rate**: you set how often data refreshes on the dashboard (*Settings > 8. Data usage*).
 
 ## 9. Logging in and roles
 

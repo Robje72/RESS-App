@@ -164,17 +164,24 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<RefreshNote?>(null) }
     val conn by app.connection.state.collectAsState()
+    app.ress.restart.step.collectAsState().value // tijdens een herstart is RESS even weg
     val link = app.ress.link(now)
+    val restarting = app.ress.restarting
     var showSettings by remember { mutableStateOf(app.stayInSettings) }
     LaunchedEffect(Unit) { app.stayInSettings = false }
     // Link in de handleiding naar een andere pagina van RESS
     LaunchedEffect(app.goTo) {
         val page = app.goTo?.takeIf { it in RESS_PAGES } ?: return@LaunchedEffect
         showSettings = page == "rset"
+        if (page != "rplan") app.courseDay = null
         if (page != "rset") scope.launch { pager.scrollToPage(RESS_PAGES.indexOf(page)) }
         app.goTo = null
     }
     ReportPage(app, if (showSettings) "instellingen" else when (tab) { 2 -> "ress"; 3 -> "analyse"; else -> "energie" })
+    // Terug naar ESS sluit Verloop
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.courseDay = null } }
+    val courseDay = app.courseDay.takeIf { !showSettings && off == null }
+    var courseRefresh by remember { mutableIntStateOf(0) }
     BackHandler { if (showSettings) showSettings = false else onExit() }
     // Verversen: opnieuw verbinden, de flow om alles vragen en wachten op een nieuwe status.
     val ververs: () -> Unit = {
@@ -192,6 +199,7 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
             kotlinx.coroutines.delay((800 - (System.currentTimeMillis() - start)).coerceAtLeast(0))
             now = System.currentTimeMillis()
             busy = false
+            courseRefresh++
             note = when {
                 app.repo.isDemo || live -> RefreshNote("Bijgewerkt ${rhm(now)}", true)
                 ok && !app.connection.mqtt.isLocal -> RefreshNote("Via VRM: RESS alleen thuis of via VPN", false)
@@ -204,6 +212,7 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
     recalc?.takeIf { it.open }?.let { RecalcDialog(it) { app.ress.recalc.close() } }
 
     HoldToLock({ app.sessions.lock() }) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalRestarting provides restarting) {
     Column(Modifier.fillMaxSize().background(VC.Bg)) {
         // Bovenbalk: links RESS (het deel waar je in zit, tik = terug naar ESS), tag in het midden tussen de knoppen, rechts het tandwiel.
         Row(
@@ -214,7 +223,7 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
             val (chip, chipColor) = if (app.repo.isDemo && !busy) "● DEMO" to DemoOrange else if (busy) "Verbinden…" to VC.Muted else when (link) {
                 RessLink.LIVE -> (if ((conn as? com.victronapp.victron.ConnState.Connected)?.via == com.victronapp.victron.ConnectionManager.VPN) "● VPN" else "● Lokaal") to VC.Text
                 RessLink.VRM -> "● VRM" to VC.Muted
-                RessLink.UNREACHABLE -> "● Geen flow" to VC.Red
+                RessLink.UNREACHABLE -> if (restarting) "● Herstart…" to VC.Sun else "● Geen flow" to VC.Red
                 RessLink.OFFLINE -> "Offline" to VC.Muted
                 RessLink.RESTORING -> "● ${(conn as? com.victronapp.victron.ConnState.Restoring)?.via ?: "Verbinden…"}" to VC.Muted
             }
@@ -237,9 +246,10 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
                 if (showSettings) LockAndBuild(app)
             }
             else if (showSettings) RessSettingsTab(app, data, link, isAdmin)
+            else if (courseDay != null) CourseScreen(app, courseDay, courseRefresh)
             else androidx.compose.foundation.pager.HorizontalPager(state = pager, beyondViewportPageCount = 0, modifier = Modifier.fillMaxSize()) { page ->
                 when (page) {
-                    0 -> RessStatusTab(data, link) { goTo(3) }
+                    0 -> RessStatusTab(app, data, link) { goTo(3) }
                     1 -> RessControlTab(app, data, link)
                     2 -> RessPlanningTab(app, data, now, link)
                     else -> RessAnalyseTab(data)
@@ -253,7 +263,7 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
             ressTabs.forEachIndexed { i, t ->
                 NavigationBarItem(
                     selected = !showSettings && tab == i,
-                    onClick = { showSettings = false; goTo(i) },
+                    onClick = { showSettings = false; app.courseDay = null; goTo(i) },
                     icon = {
                         val n = unseen
                         if (i == 3 && n > 0) BadgedBox(badge = { Badge(containerColor = VC.Red) { Text("$n") } }) { Icon(t.icon, null) }
@@ -268,6 +278,7 @@ fun RessScreen(app: VictronApp, isAdmin: Boolean, onExit: () -> Unit) {
                 )
             }
         }
+    }
     }
     }
 }
@@ -303,12 +314,15 @@ private fun RScroll(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** Node-RED herstart nu, dus RESS antwoordt even niet. */
+private val LocalRestarting = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 private fun LinkNote(link: RessLink) {
     val t = when (link) {
         RessLink.LIVE, RessLink.RESTORING -> return
         RessLink.VRM -> "Onderweg (VRM): laatst bekende RESS-gegevens. Bedienen kan alleen thuis via wifi of via VPN. Ben je thuis, tik dan bovenin op VRM."
-        RessLink.UNREACHABLE -> "De RESS-flow op de Cerbo antwoordt niet. Je ziet de laatst bekende gegevens."
+        RessLink.UNREACHABLE -> if (LocalRestarting.current) "Node-RED herstart nu. Dat duurt ongeveer 1 tot 2 minuten. Je ziet de laatst bekende gegevens." else "De RESS-flow op de Cerbo antwoordt niet. Je ziet de laatst bekende gegevens."
         RessLink.OFFLINE -> "Geen verbinding. Je ziet de laatst bekende gegevens."
     }
     Text(t, style = ts(12.sp, 16.sp, color = if (link == RessLink.UNREACHABLE) VC.Red else VC.Muted), modifier = Modifier.padding(horizontal = 4.dp))
@@ -335,11 +349,12 @@ private fun modeColor(m: String) = when (m.lowercase()) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RessStatusTab(data: RessData, link: RessLink, openAnalyse: () -> Unit) = RScroll {
+private fun RessStatusTab(app: VictronApp, data: RessData, link: RessLink, openAnalyse: () -> Unit) = RScroll {
     val s = data.status ?: run { NoData(); return@RScroll }
     var showBlocks by remember { mutableStateOf(false) }
     if (showBlocks) BlocksDialog(data) { showBlocks = false }
     LinkNote(link)
+    WarningCards(app)
     RCard {
         Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) {
             SocGauge(s.soc, Modifier.size(230.dp, 170.dp))
@@ -604,7 +619,8 @@ private fun ManualCost(app: VictronApp, data: RessData, m: RessManual) {
     var open by remember(m.stand) { mutableStateOf(false) }
     val start = app.manualStart?.second ?: return
     val discharge = m.stand == "ontladen"
-    val cost = remember(data.days, data.settings, m, start) { manualPlan(data.days, data.settings, m.stand, start, m.until) }
+    val reached = data.status?.reached ?: com.victronapp.victron.ReachedPower()
+    val cost = remember(data.days, data.settings, m, start, reached) { manualPlan(data.days, data.settings, m.stand, start, m.until, reached) }
     if (cost.quarters.isEmpty()) return
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -614,6 +630,7 @@ private fun ManualCost(app: VictronApp, data: RessData, m: RessManual) {
         }
         OrangeButton("Per kwartier", Icons.Outlined.Timer, enabled = cost.quarters.any { it.price != null }) { open = true }
     }
+    cost.reachedText()?.let { Text(it, style = ts(12.sp, 16.sp, color = VC.Muted), modifier = Modifier.padding(top = 6.dp)) }
     if (open) PerQuarterDialog(cost, discharge, if (discharge) "verkoopprijs" else "inkoopprijs") { open = false }
 }
 
@@ -673,8 +690,12 @@ private fun RessPlanningTab(app: VictronApp, data: RessData, now: Long, link: Re
             Text(if (recalc?.busy == true) "Bezig met herberekenen…" else "Prijzen & blokken herberekenen", style = ts(14.sp, weight = FontWeight.SemiBold))
         } }
     }
-    var day by rememberSaveable { mutableIntStateOf(0) }
     val today = LocalDate.now(rZone)
+    val verloop = @Composable {
+        val warned = openWarnings(app).firstOrNull { it.planning }
+        CourseButton(app, warned != null) { app.courseDay = warned?.day ?: today }
+    }
+    var day by rememberSaveable { mutableIntStateOf(0) }
     val dates = listOf(today, today.plusDays(1))
     val f = DateTimeFormatter.ofPattern("dd-MM")
     PeriodPills(listOf("Vandaag ${dates[0].format(f)}", "Morgen ${dates[1].format(f)}"), day) { day = it }
@@ -703,6 +724,7 @@ private fun RessPlanningTab(app: VictronApp, data: RessData, now: Long, link: Re
             RTitle(if (day == 0) "Vandaag" else "Morgen")
             val gap = if (day == 0) gaps?.today else gaps?.tomorrow
             Text(gap?.text ?: d?.message ?: "Nog geen planning ontvangen.", style = ts(14.sp, 20.sp, color = if (gap != null && !gap.early) VC.Text else VC.Muted))
+            if (day == 0) verloop()
             herbereken()
         }
         Provisional(data, now)
@@ -742,6 +764,7 @@ private fun RessPlanningTab(app: VictronApp, data: RessData, now: Long, link: Re
             style = ts(13.sp, 18.sp, color = if (q != null) VC.Text else VC.Muted),
             modifier = Modifier.fillMaxWidth().background(VC.Bg, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
         )
+        if (day == 0) verloop()
         // Zonder zonverwachting klopt de planning minder goed
         gaps?.sun?.let { Text(it.text, style = ts(12.sp, 16.sp, color = VC.Muted), modifier = Modifier.padding(top = 8.dp)) }
         (if (day == 0) gaps?.today else gaps?.tomorrow)?.let { Text(it.text, style = ts(12.sp, 16.sp, color = VC.Muted), modifier = Modifier.padding(top = 8.dp)) }
@@ -981,8 +1004,8 @@ private data class NoteF(val text: String) : SField
 /** Wat RESS meet of adviseert ([key]); alleen in beeld als de schakelaar [auto] uit staat. */
 private data class MeasuredF(val key: String, val auto: String, val label: String, val unit: String) : SField
 
-/** Alleen in beeld als RESS ze stuurt: de eerste vier vanaf RESS build 75, dan drie tot en met build 76, de laatste vanaf build 78. */
-private val optional = setOf("nachtverbruikAuto", "naladenVanaf", "naladenAuto", "autoDoorladenMax", "minBlok", "maxOntlaadKwartieren", "maxLaadKwartieren", BONUS_MAX)
+/** Alleen in beeld als RESS ze stuurt: de eerste vier vanaf RESS build 75, dan drie tot en met build 76, dan een vanaf build 78 en de laatste vanaf build 81. */
+private val optional = setOf("nachtverbruikAuto", "naladenVanaf", "naladenAuto", "autoDoorladenMax", "minBlok", "maxOntlaadKwartieren", "maxLaadKwartieren", BONUS_MAX, "wisselVoordeel")
 
 /** Meet RESS elke ochtend zelf; alleen meesturen als de gebruiker het heeft aangepast. */
 private const val NIGHT = "nachtverbruikKw"
@@ -1025,6 +1048,7 @@ private val ressBlocks = listOf(
     )),
     SBlock("Cyclusmarges", "Slijtagekosten en minimaal verschil", listOf(
         NumF("slijtage", "Accu slijtagekosten (€/kWh)", "0.03"), NumF("minCyclus", "Minimaal cyclusverschil (€/kWh)", "0.05"),
+        NumF("wisselVoordeel", "Starttijd aanpassen vanaf (€ in totaal)", "0.02", "Zoveel moet een andere starttijd over de hele planning opleveren. 0 = altijd aanpassen", 0..5),
         NumF("minBlok", "Minimaal blokverschil (€/kWh)", "0.02"), NumF("maxOntlaadKwartieren", "Max ontlaadkwartieren per cyclus", "8", "0 = geen grens"),
         NumF("maxLaadKwartieren", "Max laadkwartieren per cyclus", "0", "0 = geen grens"),
     )),

@@ -334,7 +334,7 @@ internal object RessDemo {
         val sun = DemoDay.sun(nowQ); val home = DemoDay.home(nowQ)
         val sunLeft = (nowQ until 96).sumOf { DemoDay.sun(it) } / 4_000
         val charging = s.chargingSince != null
-        val status = JSONObject().put("heartbeat", now).put("build", 78).put("versie", JSONObject().put("nummer", "1.0.0").put("pre", true).put("tekst", "Pre-release 1.0.0")).put("dess", s.dess).put("aan", true)
+        val status = JSONObject().put("heartbeat", now).put("build", 82).put("laadvermogen", JSONObject().put("dag", 6200).put("nacht", JSONObject.NULL)).put("nodeRed", JSONObject().put("gestart", now - 3 * 86_400_000L).put("herstart", false)).put("versie", JSONObject().put("nummer", "1.0.0").put("pre", true).put("tekst", "Pre-release 1.0.0")).put("dess", s.dess).put("aan", true)
             .put("modus", if (manual != null) "handmatig" else mode)
             .put("modusTekst", if (manual != null) "Handmatig ${if (manual == "wacht") "wachten" else manual}" else block).put("soc", socNow).put("kwhGemeten", DemoDay.CAP)
             .put("setpoint", when (mode) { "laden" -> 6000; "ontladen" -> -7500; else -> -50 }).put("minSoc", if (mode == "ontladen") 35 else 10)
@@ -373,7 +373,7 @@ internal object RessDemo {
             .put("wachtMinSoc", 10).put("dagStart", "06:00").put("nachtStart", "21:00").put("ladenDag", 7500).put("ontladenDag", -7500)
             .put("ladenNacht", 6000).put("ontladenNacht", -6000).put("wachtSetpoint", -50).put("aansluitlimietNet", 17.25)
             .put("nachtverbruikKw", 0.52).put("huisMarge", 10).put("altijdHuisBewaren", false).put("cvlBulk", 57.0).put("tijdzone", "Europe/Amsterdam")
-            .put("slijtage", 0.03).put("minCyclus", 0.05)
+            .put("slijtage", 0.03).put("minCyclus", 0.05).put("wisselVoordeel", 0.02)
             .put("btw", 21).put("energiebelasting", f.tax).put("inkoopOpslag", 0.02).put("terugOpslag", 0.02).put("zonFactor", 1.1).put("zonMaxKwh", 7500)
             .put("formuleInkoop", f.buy).put("formuleVerkoop", f.sell).put("formuleVerkoopZon", f.sellSun)
             .put("nachtverbruikAuto", true).put("nachtverbruikGemetenKw", 0.49).put("naladenVanaf", 98).put("naladenAuto", true).put("naladenAdviesMin", 45).put("autoDoorladenMax", 60)

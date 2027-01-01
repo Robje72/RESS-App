@@ -12,7 +12,7 @@ import org.json.JSONObject
 
 /**
  * Meldt RESS welke pagina in de app open staat. RESS stuurt de berichten van die pagina dan op het tempo dat op het dashboard is
- * ingesteld (Instellingen > 8. Verversen); de tijden zelf zijn alleen daar te wijzigen. Oudere RESS-versies negeren de melding.
+ * ingesteld (Instellingen > 8. Dataverbruik); de tijden zelf zijn alleen daar te wijzigen. Oudere RESS-versies negeren de melding.
  * Alleen thuis of via VPN ([direct]).
  */
 class OpenPage(

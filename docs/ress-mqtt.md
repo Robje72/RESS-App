@@ -44,6 +44,8 @@ Vanaf RESS build 69 hangt het tempo af van de pagina die in de app open staat: 5
 - `build` (getal, vanaf RESS build 77): het buildnummer van RESS, voor *RESS build N* op het inlogscherm en onderin Instellingen. De app onthoudt het laatste getal. Ontbreekt het veld, dan staat er *RESS build onbekend*.
 - `versie` (vanaf RESS build 78): `{ nummer, pre, tekst }`. De app toont `tekst` voor het buildnummer, zoals *RESS Pre-release 1.0.0 · Build 78*. Vergelijken gaat altijd op `build`. Ontbreekt het of is het `null`, dan staat er alleen het buildnummer.
 - `zonnebonusMax` (vanaf RESS build 78): `null` of `{ max, gebruikt, bereikt, zonderDagen, tekst }`, het maximum van de zonnebonus in kWh per kalenderjaar. De app toont *Zonnebonus dit jaar* bij Status, oranje als `bereikt` gevuld is, en `tekst` onder het veld *Maximum zonnebonus per jaar (kWh)* (`zonMaxKwh` in de instellingen; leeg = geen maximum, anders 100 t/m 1.000.000). Ontbreekt `zonMaxKwh`, dan staat het veld er niet.
+- `laadvermogen` (vanaf RESS build 81): `{ dag, nacht }` in W, wat de accu bij laden uit het net echt haalde. `null` = te weinig gemeten of geen verschil. Is het lager dan *Laden dag max* of *Laden nacht max*, dan rekent de app er de kWh en de kosten van handmatig laden mee, en staat dat erbij.
+- `nodeRed` (vanaf RESS build 82): `{ gestart, herstart }`, `null` in de eerste seconden na de start. Zie *Node-RED herstarten*. Ontbreekt het veld, dan staat het blok *Node-RED* er niet.
 - Na 90 s zonder nieuwe `heartbeat` toont de app "Geen flow".
 
 ## `robosoft/ress/schema`
@@ -102,7 +104,7 @@ Het VRM-token mag de flow weglaten of afkorten; de app toont alleen de laatste 4
 | Blok | Sleutels |
 |---|---|
 | Omvormer en SoC | `dessMinSoc`, `ladenMinSoc`, `ontladenMinSoc`, `wachtMinSoc`, `dagStart`, `nachtStart`, `ladenDag`, `ontladenDag`, `ladenNacht`, `ontladenNacht`, `wachtSetpoint`, `aansluitlimietNet` (kW); `nachtverbruikKw`; vanaf RESS build 75 ook `nachtverbruikAuto`, alleen lezen `nachtverbruikGemetenKw` |
-| Cyclusmarges | `slijtage`, `minCyclus`, `minBlok`, `maxOntlaadKwartieren`, `maxLaadKwartieren` (alleen tot en met RESS build 76; de app toont ze alleen als RESS ze stuurt) |
+| Cyclusmarges | `slijtage`, `minCyclus`, `minBlok`, `maxOntlaadKwartieren`, `maxLaadKwartieren` (alleen tot en met RESS build 76; de app toont ze alleen als RESS ze stuurt), `wisselVoordeel` (€, 0 t/m 5, vanaf RESS build 81: *Starttijd aanpassen vanaf*) |
 | Tarieven en formules | `btw`, `energiebelasting`, `inkoopOpslag`, `terugOpslag`, `zonFactor`, `formuleInkoop`, `formuleVerkoop`, `formuleVerkoopZon` |
 | Locatie | `adres`, `lat`, `lon`, `tijdzone` (alleen lezen) |
 | VRM | `vrmSite`, `vrmToken` (verkoopschema gaat altijd naar VRM; `verkoopschemaNaarVrm` is altijd true) |
@@ -203,7 +205,7 @@ De naam van een backup is vanaf RESS build 79 (toegangsmodule 1.5.1) `RESS-Backu
 **Logboek** (vanaf RESS build 74): `logDagen` geeft de dagen, `logDag` (`dag`, `deel`) een dag in delen van hooguit 64 kB, een stuk JSON per regel.
 
 **Toegangsmodule**: bij `installatie.module.oud: true` met een `versie` toont de app een beheerder een melding. *Installeren* stuurt `actie: "module"` met `beheerder`; het antwoord kan 60 seconden duren.
-Daarna moet Node-RED op de GX een keer uit en aan (`klaargezet: true`). Vanaf RESS build 75 zijn backups alleen dicht bij `module.backup: false`, niet meer bij `oud: true`.
+Daarna moet Node-RED op de GX een keer uit en aan (`klaargezet: true`). Vanaf RESS build 82 kan dat met `herstart`, zie hieronder. Vanaf RESS build 75 zijn backups alleen dicht bij `module.backup: false`, niet meer bij `oud: true`.
 
 Vanaf RESS build 72 staat elk verschil apart in `regels`, en in `account.regels` wat er wijzigt als het account meegaat. Zijn beide leeg, dan toont de app "Geen verschillen". Vóór `overnemen` vraagt de app "Ben je zeker?".
 
@@ -220,9 +222,35 @@ Retained: `{ v, ts, apparaten, nieuw, auto }`. De app toont dit alleen aan een b
 
 Ontbreekt het bericht, dan is het een oudere RESS en staat het blok er niet.
 
+## Verloop: `robosoft/ress/verloop/vraag` en `robosoft/ress/verloop` (vanaf RESS build 80, app build 92)
+
+De app vraagt een dag op met `{ id, ts, dag: "JJJJ-MM-DD" }`, pas als iemand *Verloop* opent, en vandaag opnieuw een minuut na elk kwartier. Alleen thuis of via VPN.
+
+- `totaal`: `n` (kwartieren met een planning) en per `laden`, `ontladen`, `zon` en `huis` `[gepland, gemeten]` in kWh. Bij `n: 0` toont de app geen verschil.
+- `week`: per onderdeel `{ pct, kant, aantal }` over de laatste 7 dagen; een regel in beeld als `kant` niet 0 is.
+- `panelen`: `{ nu, jaarEerder }` in procenten, `null` = te weinig gemeten.
+- `kwartieren`: `{ ts, gepland, gemeten, oordeel, reden }`, met in `gepland` en `gemeten` `{ stand, accu, zon, verbruik, soc }`. `gepland: null` = niet bewaard. `accu` is + bij laden. `oordeel` is `goed`, `rood`, `oranje`, `reden` of `null`. De app maakt zelf groepen van 3 of meer goede kwartieren achter elkaar, net als het dashboard.
+- Bij `ok: false` toont de app `fout`. De knop staat er alleen als `status.build` 80 of hoger is.
+
+## Waarschuwingen: `robosoft/ress/waarschuwingen` (vanaf RESS build 80, app build 92)
+
+Retained: `{ v, ts, controleTs, aan, items }`. Een item loopt nog als `eind` `null` is; `voor: "beheerder"` ziet alleen een beheerder.
+
+- De app toont een pop-up op elke pagina en een kaart bij *Status*. *Gezien* geldt per telefoon voor `id` met `gegevens.gemist`: komt er een gemist kwartier bij, dan komt de pop-up terug.
+- Is `ts` of (bij `aan: true`) `controleTs` ouder dan 30 minuten, of is `aan` `false`, dan toont de app niets: dan is niet bekend of het nog speelt. Het bericht wordt niet op de telefoon bewaard.
+- Een onbekende `soort` toont de app met `titel` en `tekst`.
+
+## Node-RED herstarten: `robosoft/ress/installatie/cmd` (vanaf RESS build 82, app build 92)
+
+`actie: "herstart"` met `beheerder: { naam, pincode }`. Het eerste antwoord is `ok: false`, `code: "bevestig"`, met in `loopt` wat er nu loopt. Na *Herstarten* stuurt de app hetzelfde met `bevestigd: true`; het antwoord is `ok: true` met `start`.
+
+- Klaar: `status.nodeRed.gestart` is anders dan `start` en `herstart` is `false`. Niet gelukt: RESS meldt zich na 2 minuten nog met dezelfde `gestart`. Na 5 minuten zonder antwoord zegt de app dat het langer duurt dan normaal.
+- Tot die tijd stuurt de app geen opdrachten aan RESS.
+- Ontbreekt `status.nodeRed`, dan staat het blok er niet. `nodeRed: null` is vlak na de start: het blok staat er dan wel.
+
 ## `robosoft/ress/app/open` (van de app naar de flow, niet retained, vanaf app build 81)
 
-`{ v: 1, toestel, pagina, ts }`: welke pagina in de app open staat, zodat RESS (vanaf build 69) die pagina ververst op het tempo van *Instellingen › 8. Verversen*.
+`{ v: 1, toestel, pagina, ts }`: welke pagina in de app open staat, zodat RESS (vanaf build 69) die pagina ververst op het tempo van *Instellingen › 8. Dataverbruik* (t/m RESS build 81: *8. Verversen*).
 
 - Bij openen, wisselen en opnieuw verbinden, en daarna elke 60 s. `pagina: null` op de achtergrond, na vergrendelen en in Instellingen van ESS. Alleen thuis of via VPN.
 - `toestel`: willekeurig nummer per telefoon. Een afgesloten app stuurt geen `null` meer: na 150 s zonder melding telt het toestel niet mee.

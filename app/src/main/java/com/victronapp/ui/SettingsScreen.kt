@@ -80,6 +80,7 @@ fun SettingsScreen(app: VictronApp, biometric: Biometric) {
         "Backup" to "Maken, bewaren en terugzetten",
         "SD-kaart" to "Kopie, logboek en afmelden",
         "App resetten" to "Alle instellingen wissen",
+        NODE_RED to "Als RESS niet goed meer reageert",
         "Profiel" to "${me.name} · ${me.role.label}",
     ))
 
@@ -100,6 +101,7 @@ fun SettingsScreen(app: VictronApp, biometric: Biometric) {
         }
 
         ProfileSection(app, biometric)
+        if (s.isAdmin) NodeRedSection(app)
 
         LockAndBuild(app)
         // Extra ruimte zodat ook het onderste blok helemaal naar boven kan schuiven
