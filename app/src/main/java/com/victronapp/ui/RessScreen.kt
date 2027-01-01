@@ -307,7 +307,7 @@ private fun RScroll(content: @Composable ColumnScope.() -> Unit) {
 private fun LinkNote(link: RessLink) {
     val t = when (link) {
         RessLink.LIVE, RessLink.RESTORING -> return
-        RessLink.VRM -> "Onderweg (VRM): laatst bekende RESS-gegevens. Bedienen kan alleen thuis via wifi of via VPN."
+        RessLink.VRM -> "Onderweg (VRM): laatst bekende RESS-gegevens. Bedienen kan alleen thuis via wifi of via VPN. Ben je thuis, tik dan bovenin op VRM."
         RessLink.UNREACHABLE -> "De RESS-flow op de Cerbo antwoordt niet. Je ziet de laatst bekende gegevens."
         RessLink.OFFLINE -> "Geen verbinding. Je ziet de laatst bekende gegevens."
     }
@@ -371,6 +371,7 @@ private fun RessStatusTab(data: RessData, link: RessLink, openAnalyse: () -> Uni
         RRow("Min SoC", s.minSoc?.let { rnl(it) + "%" } ?: "-", pad = 4.5.dp)
         RRow("Zonuren", s.sunHours.ifBlank { "-" }, pad = 4.5.dp)
         RRow("Zonnebonus", if (s.sunBonus) "Aan" else "Uit", if (s.sunBonus) VC.Green else VC.Muted, pad = 4.5.dp)
+        s.bonusMax?.let { RRow("Zonnebonus dit jaar", it.short, if (it.reached) VC.Sun else VC.Text, pad = 4.5.dp) }
     }
     s.next?.let { n ->
         // Tikken: pop-up met alle laad- en ontlaadblokken van vandaag en morgen.
@@ -503,7 +504,7 @@ private fun RessControlTab(app: VictronApp, data: RessData, link: RessLink) = RS
     val step = (data.settings["stap"] as? Number)?.toInt() ?: 15
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     fun send(cmd: String, extra: JSONObject.() -> Unit = {}) {
-        if (!app.ress.send(cmd, extra)) Toast.makeText(context, app.ress.refusal(), Toast.LENGTH_SHORT).show()
+        if (!app.ress.send(cmd, extra)) Toast.makeText(context, app.ress.refusal(), Toast.LENGTH_LONG).show()
     }
     LinkNote(link)
     GuestNote()
@@ -980,11 +981,13 @@ private data class NoteF(val text: String) : SField
 /** Wat RESS meet of adviseert ([key]); alleen in beeld als de schakelaar [auto] uit staat. */
 private data class MeasuredF(val key: String, val auto: String, val label: String, val unit: String) : SField
 
-/** Alleen in beeld als RESS ze stuurt: de eerste vier vanaf RESS build 75, de laatste drie tot en met build 76. */
-private val optional = setOf("nachtverbruikAuto", "naladenVanaf", "naladenAuto", "autoDoorladenMax", "minBlok", "maxOntlaadKwartieren", "maxLaadKwartieren")
+/** Alleen in beeld als RESS ze stuurt: de eerste vier vanaf RESS build 75, dan drie tot en met build 76, de laatste vanaf build 78. */
+private val optional = setOf("nachtverbruikAuto", "naladenVanaf", "naladenAuto", "autoDoorladenMax", "minBlok", "maxOntlaadKwartieren", "maxLaadKwartieren", BONUS_MAX)
 
 /** Meet RESS elke ochtend zelf; alleen meesturen als de gebruiker het heeft aangepast. */
 private const val NIGHT = "nachtverbruikKw"
+/** Mag leeg zijn: dan is er geen maximum. */
+private const val BONUS_MAX = "zonMaxKwh"
 
 private const val SOLAR = "Zonnepanelen"
 private const val INVERTERS = "Omvormers"
@@ -994,6 +997,7 @@ private const val NEXT_FORMULAS = "Formules vanaf een datum"
 private const val REPAIR = "Bedragen herstellen"
 private const val WEEKLY = "Wekelijks vol laden"
 internal const val LOGBOOK = "Logboek"
+private const val DEVICES = "Externe apparaten"
 
 private data class SBlock(val title: String, val sub: String, val fields: List<SField>)
 
@@ -1028,6 +1032,7 @@ private val ressBlocks = listOf(
         NumF("btw", "Btw (%)", "21"), NumF("energiebelasting", "Energiebelasting (€/kWh)", "0.1065"),
         NumF("inkoopOpslag", "Inkoopopslag leverancier (€/kWh, incl. btw)", "0.02"), NumF("terugOpslag", "Terugleveropslag (€/kWh, incl. btw)", "0.02"),
         NumF("zonFactor", "Zonnebonus factor", "1.1"),
+        NumF(BONUS_MAX, "Maximum zonnebonus per jaar (kWh)", "", "Leeg = geen maximum, anders 100 tot en met 1.000.000", 100..1_000_000),
         ActionF("formules", "Formules opnieuw opbouwen uit btw, belasting en opslagen"),
         TextF("formuleInkoop", "Formule inkoop", "p*1.21+0.02+0.1065"), TextF("formuleVerkoop", "Formule verkoop (zonder zon)", "p"),
         TextF("formuleVerkoopZon", "Formule verkoop (met zonnebonus)", "(p+0.02)*1.10"),
@@ -1093,7 +1098,8 @@ private fun RessSettingsTab(app: VictronApp, data: RessData, link: RessLink, isA
         delay(320)
         positions[t]?.let { scroll.animateScrollTo(it.toInt()) }
     }
-    val acc = Accordion(open, { t -> open = if (open == t) null else t }, positions, ressBlocks.associate { it.title to it.sub } + (NEXT_FORMULAS to "Nieuwe tarieven vooraf invullen") + (REPAIR to "Statistieken opnieuw berekenen") + (WEEKLY to "Cellen gelijk trekken, voorkeursdag") + (SOLAR to "Systeemrendement") + (LOGBOOK to "Wat RESS plande en deed, per dag") + (INVERTERS to "Gekozen op het dashboard"))
+    val devices by app.ress.devices.data.collectAsState()
+    val acc = Accordion(open, { t -> open = if (open == t) null else t }, positions, ressBlocks.associate { it.title to it.sub } + (NEXT_FORMULAS to "Nieuwe tarieven vooraf invullen") + (REPAIR to "Statistieken opnieuw berekenen") + (WEEKLY to "Cellen gelijk trekken, voorkeursdag") + (SOLAR to "Systeemrendement") + (DEVICES to devices?.summary.orEmpty()) + (LOGBOOK to "Wat RESS plande en deed, per dag") + (INVERTERS to "Gekozen op het dashboard"))
     androidx.compose.runtime.CompositionLocalProvider(LocalAccordion provides acc) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 10.dp, vertical = 8.dp),
@@ -1118,6 +1124,8 @@ private fun RessSettingsTab(app: VictronApp, data: RessData, link: RessLink, isA
             // Vanaf RESS build 74, alleen met een SD-kaart in de Cerbo
             if (data.status?.card?.log != null) SectionCard(LOGBOOK) { LogbookBlock(app, data.status.card) }
             if ("omvormers" in data.settings) SectionCard(INVERTERS) { InverterBlock(com.victronapp.victron.inverterChoices(data.settings)) }
+            // Vanaf RESS build 78; deze pagina is er alleen voor een beheerder
+            devices?.let { d -> SectionCard(DEVICES) { DevicesBlock(app, d, link == RessLink.LIVE) } }
             Text(
                 "Instellingen worden op de Cerbo opgeslagen (Node-RED)", style = ts(12.sp, color = VC.Muted),
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -1290,13 +1298,16 @@ private fun SettingsBlock(app: VictronApp, b: SBlock, settings: Map<String, Any?
                 }) { Text(f.label) }
             }
         }
-        shown.forEach { Field(it, Modifier.fillMaxWidth()) }
+        shown.forEach {
+            Field(it, Modifier.fillMaxWidth())
+            if (it is NumF && it.key == BONUS_MAX) app.ress.data.collectAsState().value.status?.bonusMax?.let { b -> Text(b.explain, style = ts(12.sp, 16.sp, color = VC.Muted)) }
+        }
         if (waiting) WaitForSettings()
         PillButton(
             if (busy) "Bezig…" else "Opslaan",
             enabled = live && !busy,
             onClick = {
-                fields.filterIsInstance<NumF>().firstOrNull { f -> f.range?.let { r -> values[f.key]?.toDoubleOrNull()?.let { it >= r.first && it <= r.last } != true } ?: false }?.let { f ->
+                fields.filterIsInstance<NumF>().firstOrNull { f -> f.range?.let { r -> values[f.key]?.toDoubleOrNull()?.let { it >= r.first && it <= r.last } != true && !(f.key == BONUS_MAX && values[f.key].isNullOrBlank()) } ?: false }?.let { f ->
                     result = "${f.label.substringBefore(" (")}: vul een getal in van ${f.range?.first} tot en met ${f.range?.last}." to false
                     return@PillButton
                 }

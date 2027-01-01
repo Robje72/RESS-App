@@ -31,6 +31,8 @@ class ConnectionManager(
     private val snapshots: SnapshotStore,
     /** Kenmerk van het mobiele netwerk, of null op wifi of zonder netwerk. */
     private val mobileNetwork: () -> Long? = { null },
+    /** Antwoordt er iets op dit adres? */
+    private val reachable: suspend (MqttTarget) -> Boolean = ::answers,
 ) {
     val mqtt = VictronMqtt(scope)
     private val demoValues = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Any?>?>(null)
@@ -131,7 +133,10 @@ class ConnectionManager(
      * de laatste gegevens blijven staan en er komt geen melding. Op de achtergrond alleen stil en hooguit [KEEP_MS] lang.
      */
     private suspend fun check() {
-        if (mqtt.isConnected()) return
+        if (mqtt.isConnected()) {
+            if (visible && !mqtt.isLocal && System.currentTimeMillis() >= nextUp) stepUp()
+            return
+        }
         val now = System.currentTimeMillis()
         val wasUp = _state.value is ConnState.Connected || _state.value is ConnState.Restoring
         val quiet = wasUp && lastVia != null && now - mqtt.lastData <= KEEP_MS
@@ -139,11 +144,49 @@ class ConnectionManager(
         connect(quiet)
     }
 
+    // ---- Van VRM terug naar thuis of VPN ----
+    private val upMutex = Mutex()
+    /** Wanneer de app weer kijkt of thuis of VPN bereikbaar is, en hoe vaak dat al niet lukte. */
+    @Volatile private var nextUp = 0L
+    @Volatile private var upTries = 0
+    /** Schrijft er iets via de verbinding, dan nu niet overstappen. */
+    private val writing = java.util.concurrent.atomic.AtomicInteger()
+
+    /** Ander netwerk (wifi, mobiel of VPN): zit de app op VRM, dan meteen kijken of het thuis of via VPN kan. */
+    fun onNetwork() {
+        upTries = 0; nextUp = 0
+        if (demoValues.value == null && mqtt.isConnected() && !mqtt.isLocal) wake.trySend(Unit)
+    }
+
+    /**
+     * Zit de app op VRM, kijk dan of de Cerbo thuis of via VPN bereikbaar is en stap over. De verbinding via VRM blijft staan tot vaststaat dat
+     * de andere werkt. Steeds minder vaak, hooguit elke [UP_MAX_MS]. true = de app is nu rechtstreeks met de Cerbo verbonden.
+     */
+    suspend fun stepUp(): Boolean = upMutex.withLock {
+        if (demoValues.value != null || !mqtt.isConnected()) return false
+        if (mqtt.isLocal) return true
+        if (writing.get() > 0) return false
+        nextUp = System.currentTimeMillis() + minOf(UP_MIN_MS shl minOf(upTries++, 10), UP_MAX_MS)
+        val cfg = repo.config.value.connection
+        val target = targets(cfg).filter { it.label != VRM }.firstOrNull { works(it, cfg) } ?: return false
+        if (!mqtt.isConnected() || writing.get() > 0) return false
+        connect(quiet = true, up = target.label)
+        mqtt.isConnected() && mqtt.isLocal
+    }
+
+    private suspend fun works(target: MqttTarget, cfg: ConnectionConfig): Boolean {
+        if (!reachable(target)) return false
+        val tester = VictronMqtt(scope)
+        return try { tester.connect(target, cfg.portalId); true } catch (e: kotlinx.coroutines.CancellationException) { if (e is kotlinx.coroutines.TimeoutCancellationException) false else throw e }
+            catch (e: Throwable) { false } finally { tester.disconnect() }
+    }
+
     fun onBackground() { hiddenSince = System.currentTimeMillis(); visible = false }
 
     /** Terug in de app: niet wachten op de volgende controle. Stond de verbinding stil, dan eerst kijken of hij nog leeft. */
     fun onForeground() {
         visible = true
+        upTries = 0; nextUp = 0
         if (demoValues.value != null || watchdog?.isActive != true) return
         scope.launch {
             if (mqtt.isConnected() && System.currentTimeMillis() - mqtt.lastData > 10_000 && !mqtt.alive())
@@ -172,15 +215,16 @@ class ConnectionManager(
         return list.sortedByDescending { it.label == last }
     }
 
-    private suspend fun connect(quiet: Boolean): Boolean = mutex.withLock {
+    /** [up]: overstappen van VRM naar dit pad. */
+    private suspend fun connect(quiet: Boolean, up: String? = null): Boolean = mutex.withLock {
         if (demoValues.value != null) return@withLock false
-        if (mqtt.isConnected()) return@withLock true // een andere poging was net klaar
+        if (mqtt.isConnected() && (up == null || mqtt.isLocal)) return@withLock true // een andere poging was net klaar
         val cfg = repo.config.value.connection
         val errors = mutableListOf<String>()
         val failed = mutableSetOf<String>()
         val via = lastVia
         if (quiet && via != null) show(ConnState.Restoring(via))
-        for (target in order(targets(cfg), quiet)) {
+        for (target in if (up != null) targets(cfg).sortedByDescending { it.label == up } else order(targets(cfg), quiet)) {
             if (target.label == VRM && VPN in failed && !vrmChosen && !autoVrm) break // eerst vragen: Opnieuw of Via VRM
             if (!quiet) show(ConnState.Connecting(target.label))
             try {
@@ -192,6 +236,8 @@ class ConnectionManager(
                 _vpnDown.value = false
                 _offline.value = false
                 if (target.label != VRM) vrmChosen = false
+                // Thuis en VPN zijn net geprobeerd
+                else nextUp = System.currentTimeMillis() + UP_MIN_MS
                 mqtt.portalId?.let { id ->
                     if (cfg.portalId.isBlank()) repo.update { it.copy(connection = it.connection.copy(portalId = id)) }
                 }
@@ -216,7 +262,8 @@ class ConnectionManager(
     suspend fun write(path: String, value: Any) {
         if (demoValues.value != null) { delay(600); Demo.write(path, value); return }
         if (!mqtt.isConnected() && !connect(quiet = false)) error("Geen verbinding met de installatie")
-        mqtt.write(path, value)
+        writing.incrementAndGet()
+        try { mqtt.write(path, value) } finally { writing.decrementAndGet() }
     }
 
     /** Test één pad zonder de lopende verbinding te storen. */
@@ -276,6 +323,13 @@ class ConnectionManager(
 
         /** Zo oud mogen de gegevens hooguit zijn om de verbinding stil te herstellen. */
         const val KEEP_MS = 5 * 60_000L
+
+        private const val UP_MIN_MS = 30_000L
+        private const val UP_MAX_MS = 5 * 60_000L
+
+        private suspend fun answers(t: MqttTarget): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { java.net.Socket().use { it.connect(java.net.InetSocketAddress(t.host, t.port), 2_500) } }.isSuccess
+        }
 
         const val LOCAL = "Lokaal"
         const val VRM = "VRM"

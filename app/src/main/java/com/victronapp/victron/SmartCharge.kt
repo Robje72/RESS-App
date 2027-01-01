@@ -27,7 +27,37 @@ import kotlin.math.roundToInt
  * Teksten komen kant en klaar van RESS en zijn alleen om te tonen. Zie docs/ress-mqtt.md.
  */
 
-data class SmartCar(val id: String, val name: String, val capacity: Double, val loss: Double, val label: String)
+data class SmartCar(val id: String, val name: String, val capacity: Double, val loss: Double, val label: String, /** null = er is geen lezer (OBD2) ingesteld. */ val obd: CarLink? = null)
+
+/** Accustand uit de auto via een dongle (OBD2, vanaf RESS build 78). */
+data class CarLink(
+    /** Er is een dongle aan dit profiel gekoppeld. */
+    val linked: Boolean,
+    /** De lezer heeft een nieuwe sleutel: de dongle moet opnieuw gekoppeld worden. */
+    val again: Boolean,
+    val type: String?,
+    /** Tijdens het laden de gemeten accustand volgen. */
+    val follow: Boolean,
+    /** Het laadverlies bijstellen met de meting. */
+    val learn: Boolean,
+    /** De auto achter de dongle is een andere dan in het profiel. */
+    val otherCar: Boolean,
+    /** Laatste meting; null = nog geen. */
+    val at: Long?, val soc: Int?, val km: Double?,
+    /** Alle gelezen waarden per groep, alleen wat de auto doorgeeft. */
+    val values: List<Pair<String, List<Pair<String, String>>>>,
+    /** Moment waarop [values] gelezen zijn. */
+    val valuesAt: Long?,
+)
+
+/** Gemelde dongle die nog bij geen auto hoort. */
+data class NewDongle(val id: String, val soc: Int?, val km: Double?, val at: Long)
+
+/** De lezer bij de laadpaal. online: null = nog niets gehoord. types: id en naam. */
+data class CarObd(val online: Boolean?, val found: List<NewDongle>, val types: List<Pair<String, String>>)
+
+/** Meting die RESS tijdens het laden volgt. valid = false: te oud, RESS rekent verder met de geladen kWh. */
+data class SmartFollow(val text: String, val valid: Boolean)
 
 /** Uitweg bij te weinig tijd. kind: "16" (16 A, voorrang auto) of "later" (latere eindtijd [ready]). */
 data class SmartOption(val kind: String, val title: String, val value: String, val sub: String, val ready: String?)
@@ -90,6 +120,13 @@ data class SmartPlan(
     val runText: String = "",
     /** Er zitten kwartieren op 6 A in de planning (vanaf RESS build 76). */
     val low: Boolean = false,
+    /** Regel onder Accu bij aanvang; leeg = zelf invullen. */
+    val fromText: String = "",
+    /** Accu bij aanvang komt uit de auto. */
+    val fromCar: Boolean = false,
+    val follow: SmartFollow? = null,
+    /** null = geen lezer ingesteld, of een oudere RESS (t/m build 77). */
+    val obd: CarObd? = null,
 )
 
 /** mode: 1 Start/stop of 2 Stop; start is null bij Stop. */
@@ -125,6 +162,7 @@ data class SmartCharge(
         private fun color(s: String): Long? = s.removePrefix("#").takeIf { it.length == 6 }?.toLongOrNull(16)?.let { it or 0xFF000000L }
 
         private const val GREY = 0xFF4A5160
+        private val NL = Locale("nl", "NL")
 
         fun parse(text: String?): SmartCharge? = runCatching {
             val o = JSONObject(text!!)
@@ -146,7 +184,7 @@ data class SmartCharge(
         }.getOrNull()
 
         private fun plan(s: JSONObject) = SmartPlan(
-            cars = s.optJSONArray("autos").items { SmartCar(it.text("id"), it.text("naam"), it.num("cap") ?: 0.0, it.num("verlies") ?: 10.0, it.text("label")) },
+            cars = s.optJSONArray("autos").items { SmartCar(it.text("id"), it.text("naam"), it.num("cap") ?: 0.0, it.num("verlies") ?: 10.0, it.text("label"), if (it.has("dongle")) link(it) else null) },
             chosen = s.text("gekozen").ifBlank { null },
             from = s.num("aanvang")?.roundToInt(),
             goal = s.num("doel")?.roundToInt() ?: 100,
@@ -181,7 +219,37 @@ data class SmartCharge(
             goalText = s.text("doelTekst"),
             runText = s.text("loopTekst"),
             low = s.optBoolean("laag", false),
+            fromText = s.text("aanvangTekst"),
+            fromCar = s.optJSONObject("aanvangVan")?.text("bron") == "auto",
+            follow = s.optJSONObject("volgt")?.let { SmartFollow(it.text("tekst"), it.optBoolean("geldig", true)) }?.takeIf { it.text.isNotBlank() },
+            obd = s.optJSONObject("obd")?.let { o ->
+                CarObd(o.opt("lezer") as? Boolean, o.optJSONArray("nieuw").items { NewDongle(it.text("dongle"), it.num("soc")?.roundToInt(), it.num("km"), it.optLong("ts")) }.filter { it.id.isNotBlank() },
+                    o.optJSONArray("types").items { it.text("id") to it.text("naam") })
+            },
         )
+
+        private fun link(o: JSONObject): CarLink {
+            val m = o.optJSONObject("meting"); val d = o.optJSONObject("details")
+            return CarLink(o.text("dongle").isNotBlank(), o.optBoolean("opnieuw"), o.text("type").ifBlank { null }, o.optBoolean("volgen", true), o.optBoolean("leren", true), o.text("vin") == "anders",
+                m?.num("ts")?.toLong() ?: d?.num("ts")?.toLong(), (m?.num("soc") ?: d?.num("soc"))?.roundToInt(), m?.num("km") ?: d?.num("km"), values(m, d), (d ?: m)?.num("ts")?.toLong())
+        }
+
+        /** Dezelfde groepen en namen als op het dashboard. Wat de auto niet doorgeeft, staat er niet bij. */
+        private fun values(m: JSONObject?, d: JSONObject?): List<Pair<String, List<Pair<String, String>>>> {
+            fun raw(k: String) = d?.num(k) ?: m?.num(k)
+            fun v(k: String, unit: String, dec: Int = 0) = raw(k)?.let { String.format(NL, "%,.${dec}f", it) + unit }
+            fun cell(k: String) = raw(k)?.let { String.format(NL, "%.3f V", it / 1000) + (raw(k + "Nr")?.let { n -> " (cel ${n.roundToInt()})" } ?: "") }
+            val lo = raw("celMin"); val hi = raw("celMax")
+            val faults = d?.optJSONArray("foutcodes")?.let { a -> a.items { it.text("code") + if (it.optBoolean("actief")) "" else " (oud)" }.joinToString(", ").ifBlank { "geen storingen" } }
+            fun group(name: String, vararg rows: Pair<String, String?>) = name to rows.mapNotNull { (l, x) -> x?.let { l to it } }
+            return listOf(
+                group("Accu van de auto", "Accustand" to v("soc", "%"), "Gezondheid" to v("soh", "%"), "Accuspanning" to v("spanning", " V", 1), "Accustroom" to v("stroom", " A", 1), "Temperatuur" to v("temp", " °C"),
+                    "Capaciteit nu" to v("capNu", " Ah", 1), "Capaciteit nieuw" to v("capNieuw", " Ah", 1)),
+                group("Cellen", "Laagste cel" to cell("celMin"), "Hoogste cel" to cell("celMax"), "Verschil" to if (lo != null && hi != null) "${(hi - lo).roundToInt()} mV" else null, "Koudste" to v("tempMin", " °C"), "Warmste" to v("tempMax", " °C")),
+                group("Laden", "Laadcycli" to v("cycli", ""), "Vol geladen" to v("volGeladen", " keer"), "Laadsessies" to v("laadsessies", ""), "Totaal geladen" to v("kwhGeladen", " kWh"), "Totaal ontladen" to v("kwhOntladen", " kWh")),
+                group("Overige gegevens", "Kilometerstand" to v("km", " km"), "12V-accu" to v("v12", " V", 1), "Foutcodes" to faults),
+            ).filter { it.second.isNotEmpty() }
+        }
     }
 }
 
@@ -252,7 +320,8 @@ class SmartStore(private val ress: RessStore, private val scope: CoroutineScope)
     /** Ook als de verbinding of het levensteken van RESS terugkomt: dan hoeft er geen nieuw laadbericht te zijn. */
     internal fun retryReset() = tryReset()
 
-    private fun tryReset() {
+    /** Eén tegelijk: het laadbericht en het levensteken komen na het verbinden vlak na elkaar, en er hoort één opdracht uit te komen. */
+    @Synchronized private fun tryReset() {
         val want = reset ?: return
         // Alleen met wat RESS in deze verbinding stuurde: vlak na het verbinden staat hier nog een oud bericht
         val d = (if (demo != null) _data.value else SmartCharge.parse(ress.received(TOPIC))) ?: return
@@ -272,16 +341,20 @@ class SmartStore(private val ress: RessStore, private val scope: CoroutineScope)
     fun clearError() { _error.value = null }
 
     /** Knop: verstuurt meteen. [onDone] krijgt null als RESS de opdracht heeft aangenomen, anders de reden. */
-    fun run(action: String, onDone: (String?) -> Unit = {}, fill: JSONObject.() -> Unit = {}) {
+    fun run(action: String, onDone: (String?) -> Unit = {}, fill: JSONObject.() -> Unit = {}) = runCode(action, { e, _ -> onDone(e) }, fill)
+
+    /** Als [run], met ook de code van RESS, zoals "vin". */
+    fun runCode(action: String, onDone: (String?, String) -> Unit, fill: JSONObject.() -> Unit = {}) {
         if (!_busy.compareAndSet(null, action)) return
         _error.value = null; touched(action); _stopped.value = null
         if (action == "stop" || action == "stopTimer") ending = _data.value?.running == true
         scope.launch {
-            val e = try { command(action, fill) } finally { _busy.value = null }
+            val r = try { order(action, fill = fill) } finally { _busy.value = null }
+            val e = r.error
             if (e != null) ending = false
             if (action == "start" && e == null) dirty = false
             _error.value = e
-            onDone(e)
+            onDone(e, r.body?.optString("code").orEmpty())
         }
     }
 
@@ -357,7 +430,19 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
     private var assist = false
     private var question = true
     private var until: Int? = null
-    private val cars = mutableListOf(SmartCar("a1", "Gezinsauto", 60.0, 10.0, ""))
+    private val cars = mutableListOf(SmartCar("a1", "Gezinsauto", 60.0, 10.0, "", CarLink(true, false, TYPE, true, true, false, null, null, null, emptyList(), null)))
+    /** Accu bij aanvang komt uit de auto, tot iemand hem zelf wijzigt. */
+    private var measured = true
+    private val readAt = clock() - 75 * 60_000
+    private fun SmartCar.change(f: (CarLink) -> CarLink) = copy(obd = f(obd ?: CarLink(false, false, null, true, true, false, null, null, null, emptyList(), null)))
+    private fun reading(c: SmartCar): SmartCar = if (c.obd?.linked != true) c.change { it } else c.change {
+        it.copy(at = readAt, soc = MEASURED, km = 48210.0, valuesAt = readAt, values = listOf(
+            "Accu van de auto" to listOf("Accustand" to "$MEASURED%", "Gezondheid" to "94%", "Accuspanning" to "356,2 V", "Temperatuur" to "11 °C"),
+            "Cellen" to listOf("Laagste cel" to "3,702 V (cel 17)", "Hoogste cel" to "3,711 V (cel 62)", "Verschil" to "9 mV"),
+            "Overige gegevens" to listOf("Kilometerstand" to "48.210 km", "12V-accu" to "12,6 V", "Foutcodes" to "geen storingen")))
+    }
+    /** Gekoppelde auto met een meting: dan vult RESS Accu bij aanvang zelf in. */
+    private fun fill() { measured = cars.firstOrNull { it.id == chosen }?.obd?.linked == true; from = if (measured) MEASURED else null }
     private var chosen: String? = "a1"
 
     private fun hm(t: Long) = "%02d:%02d".format(Instant.ofEpochMilli(t).atZone(zone).hour, Instant.ofEpochMilli(t).atZone(zone).minute)
@@ -384,24 +469,34 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
         val v = b.opt("waarde")
         when (b.optString("actie")) {
             "stand" -> { if (started != null) return "Stop eerst de timer."; on = v == 3 }
-            "standaard" -> if (started == null) { on = false; from = null; goal = 100; ready = "07:00"; choice = "10" }
+            "standaard" -> if (started == null) { on = false; fill(); goal = 100; ready = "07:00"; choice = "10" }
             "start" -> { started = clock(); until = b.optInt("tochTot", 0).takeIf { it > 0 } }
-            "stopTimer", "stop" -> { if (started != null) from = null; started = null; until = null; assist = false }
-            "slimAanvang" -> { from = v as? Int; from?.let { goal = if (it >= 75) 100 else maxOf(goal, it + 25) } }
+            "stopTimer", "stop" -> { if (started != null) { from = null; measured = false }; started = null; until = null; assist = false }
+            "slimAanvang" -> { from = v as? Int; measured = false; from?.let { goal = if (it >= 75) 100 else maxOf(goal, it + 25) } }
             "slimDoel" -> goal = (v as Int)
             "slimKlaar" -> ready = v as String
             "slimKeuze" -> choice = v as String
             "slimInzet" -> assist = b.optBoolean("aan")
             "slimBereikt" -> question = false
-            "slimKies" -> { chosen = b.optString("auto"); from = null }
+            "slimKies" -> { chosen = b.optString("auto"); fill() }
             "slimAuto" -> {
                 val name = b.optString("naam")
                 if (cars.any { it.name.equals(name, true) && it.id != b.optString("auto") }) return "Er is al een auto met deze naam."
                 val i = cars.indexOfFirst { it.id == b.optString("auto") }
-                val c = SmartCar(if (i >= 0) cars[i].id else "a" + clock(), name, b.optDouble("cap"), b.optDouble("verlies"), "")
-                if (i >= 0) cars[i] = c else { cars += c; chosen = c.id; from = null }
+                val c = SmartCar(if (i >= 0) cars[i].id else "a" + clock(), name, b.optDouble("cap"), b.optDouble("verlies"), "", cars.getOrNull(i)?.obd)
+                if (i >= 0) cars[i] = c else { cars += c; chosen = c.id; fill() }
             }
-            "slimAutoWeg" -> { cars.removeAll { it.id == b.optString("auto") }; if (cars.none { it.id == chosen }) { chosen = cars.firstOrNull()?.id; from = null } }
+            "slimAutoWeg" -> { cars.removeAll { it.id == b.optString("auto") }; if (cars.none { it.id == chosen }) { chosen = cars.firstOrNull()?.id; fill() } }
+            "dongleKoppel", "dongleLos", "autoType", "autoVolgen" -> {
+                val i = cars.indexOfFirst { it.id == b.optString("auto") }; if (i < 0) return "Dit autoprofiel bestaat niet meer."
+                cars[i] = cars[i].change { l -> when (b.optString("actie")) {
+                    "dongleKoppel" -> l.copy(linked = true)
+                    "dongleLos" -> l.copy(linked = false, at = null, soc = null, km = null, values = emptyList(), valuesAt = null)
+                    "autoType" -> l.copy(type = if (b.isNull("type")) null else b.optString("type"))
+                    else -> l.copy(follow = b.optBoolean("volgen", l.follow), learn = b.optBoolean("leren", l.learn))
+                } }
+                if (started == null && cars[i].id == chosen && b.optString("actie").startsWith("dongle")) fill()
+            }
             else -> return "Onbekende opdracht."
         }
         return null
@@ -416,11 +511,14 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
         if (end <= now + Q) { day = day.plusDays(1); end = day.atTime(t).atZone(zone).toInstant().toEpochMilli() }
         val dayWord = if (day == LocalDate.ofInstant(Instant.ofEpochMilli(now), zone)) "vandaag" else "morgen"
         var plan = SmartPlan(
-            cars = cars.map { it.copy(label = "${it.name} · ${n(it.capacity, 0)} kWh") }, chosen = chosen, from = at, goal = goal,
+            cars = cars.map { reading(it).copy(label = "${it.name} · ${n(it.capacity, 0)} kWh") }, chosen = chosen, from = at, goal = goal,
             goalMin = at?.let { minOf(100, it + 25) } ?: 25, goalFixed = at != null && at >= 75, ready = ready,
             readySub = "$dayWord, planning mikt op een half uur eerder", choice = choice,
             session = started?.let { SmartSession(it, n(0.0, 1)) },
             error = if (car == null) "Kies of maak eerst een autoprofiel." else if (at == null) "Vul de accu bij aanvang in." else "",
+            fromText = when { started != null || car?.obd?.linked != true -> ""; measured && at != null -> "gemeten in de auto om ${hm(readAt)}"; at != null -> "zelf ingevuld, gemeten: $MEASURED% om ${hm(readAt)}"; else -> "geen geldige meting, vul zelf in" },
+            fromCar = measured && at != null, follow = if (started != null && car?.obd?.let { it.linked && it.follow } == true) SmartFollow("Gemeten in de auto: $at% om ${hm(now)}", true) else null,
+            obd = CarObd(true, if (cars.any { it.obd?.linked == true }) emptyList() else listOf(NewDongle("demo", MEASURED, 48210.0, readAt)), listOf(TYPE to "BYD Dolphin Surf")),
             question = if (question && started == null) SmartQuestion(1, "Vorige sessie: Gezinsauto van 35% tot 80% (30,0 kWh). Is dat doel gehaald?") else null,
         )
         if (car != null && at != null) {
@@ -468,5 +566,5 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
             canMode = (0..3).map { !run && (if (it == 3) !on else on) }, plan = plan, savesAtStart = true, reasons = emptyList())
     }
 
-    private companion object { const val Q = 900_000L }
+    private companion object { const val Q = 900_000L; const val MEASURED = 35; const val TYPE = "byd-dolphin-surf" }
 }

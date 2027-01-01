@@ -350,6 +350,12 @@ internal object RessDemo {
                     .put("sub", if (sun > home) "${nl(home, 0)} W naar het huis, ${nl(sun - home, 0)} W naar de thuisaccu" else if (sun > 0) "alles naar het huis" else if (sunLeft > 0) "vandaag nog ${nl(sunLeft, 1)} kWh verwacht" else "morgen weer vanaf 08:30")))
             .put("standaardDuur", s.settings["standaardDuur"] ?: 60).put("waarschuwingen", 0).put("waarschuwingTekst", "")
             .put("installatie", JSONObject().put("nodig", false)).put("sdKaart", Demo.backups.cardJson())
+        // Hetzelfde veld als bij Tarieven en formules, zodat een ander maximum meteen te zien is
+        ((if ("zonMaxKwh" in s.settings) s.settings["zonMaxKwh"] else 7500) as? Number)?.let { m ->
+            val used = minOf(5210.0, m.toDouble()); val full = m.toDouble() <= 5210
+            status.put("zonnebonusMax", JSONObject().put("max", m).put("gebruikt", used).put("bereikt", if (full) DemoDay.start(today) else JSONObject.NULL).put("zonderDagen", 0)
+                .put("tekst", "Dit jaar gebruikt: %,d van %,d kWh.".format(java.util.Locale("nl", "NL"), Math.round(used), Math.round(m.toDouble())) + if (full) " Maximum bereikt: tot 1 januari geldt de gewone formule." else ""))
+        }
         manual?.let { status.put("handmatig", JSONObject().put("stand", it).put("tot", s.manualUntil)) }
 
         val analyse = JSONObject().put("regels", JSONArray()
@@ -368,7 +374,7 @@ internal object RessDemo {
             .put("ladenNacht", 6000).put("ontladenNacht", -6000).put("wachtSetpoint", -50).put("aansluitlimietNet", 17.25)
             .put("nachtverbruikKw", 0.52).put("huisMarge", 10).put("altijdHuisBewaren", false).put("cvlBulk", 57.0).put("tijdzone", "Europe/Amsterdam")
             .put("slijtage", 0.03).put("minCyclus", 0.05)
-            .put("btw", 21).put("energiebelasting", f.tax).put("inkoopOpslag", 0.02).put("terugOpslag", 0.02).put("zonFactor", 1.1)
+            .put("btw", 21).put("energiebelasting", f.tax).put("inkoopOpslag", 0.02).put("terugOpslag", 0.02).put("zonFactor", 1.1).put("zonMaxKwh", 7500)
             .put("formuleInkoop", f.buy).put("formuleVerkoop", f.sell).put("formuleVerkoopZon", f.sellSun)
             .put("nachtverbruikAuto", true).put("nachtverbruikGemetenKw", 0.49).put("naladenVanaf", 98).put("naladenAuto", true).put("naladenAdviesMin", 45).put("autoDoorladenMax", 60)
             .put("volLaden", weekly(true, 0, 14, now)).put("formulesVanaf", nextFormulas(null)).put("herstel", repair("", null, now))

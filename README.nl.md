@@ -14,7 +14,7 @@ Android-app voor een Victron-installatie met Cerbo GX, thuisaccu en EV Charging 
 
 | Build | Wijzigingen |
 | --- | --- |
-| 91 | **Widgets**: de laadpaalwidget hoort nu vanzelf bij wie als eerste inlogt en mag bedienen, ook bij een beheerder en na het terugzetten van een backup. Hoort hij nog bij niemand, dan staat er *Geen account*. De cijfers op beide widgets worden altijd elk kwartier ververst. |
+| 91 | **Externe apparaten** (alleen beheerder): eigen apparaten, zoals bij een warmtepomp, koppelen en zien wat ze meten. **Accustand van de auto**: met een OBD2-dongle vult *Accu bij aanvang* zichzelf in, en *Gegevens uit de auto* toont de rest. **Zonnebonus**: een maximum per jaar, met bij *Status* hoeveel er al meetelt. **SD-kaart**: de oudste maand en wanneer de kaart bijna vol is. Deze vier vragen RESS build 78. **Verbinding**: komt wifi of VPN terug, dan stapt de app vanzelf over van VRM, en een melding zegt wat je kunt doen. **Backup**: je kiest altijd zelf waar hij komt. **Widgets**: de laadpaalwidget hoort nu vanzelf bij wie als eerste inlogt en mag bedienen, ook bij een beheerder en na het terugzetten van een backup. Hoort hij nog bij niemand, dan staat er *Geen account*. De cijfers op beide widgets worden altijd elk kwartier ververst. |
 | 90 | Pre-release 1.0.0. Klaar voor RESS build 78. **Naam**: app en dashboard heten overal *RESS*, en de app toont haar versienaam met het buildnummer, ook die van RESS. **Formules**: het voorstel voor 2027 rekent bij verkoop met de kale marktprijs, zoals Zonneplan die aan particulieren betaalt; je eigen formules blijven zoals ze zijn. **Statistieken**: bij *Gisteren* staat de laatste accustand van de dag. **Slim laden**: na een weggevallen verbinding gaan niet gestarte keuzes sneller terug. De app haalt minder gegevens op, dat scheelt onderweg. |
 | 89 | Klaar voor RESS build 77. **Statistieken**: onder de grafiek met energie staat achter elk onderdeel het totaal, bij *Morgen* de verwachting, en achter de accu de stand. **Accugezondheid**: het rendement van de omvormers per maand, voor laden, ontladen en samen. **Instellingen van RESS**: drie velden die RESS niet meer gebruikt, zijn weg. De accucapaciteit is 1 tot en met 1000 kWh; staat hij op 0, dan zie je bij *Planning* waarom er geen planning is. Vegen gaat eerst langs de knoppen, van *Gisteren* tot en met *History*, en dan pas naar een andere pagina. **Demo**: bijgewerkt met de nieuwe onderdelen. |
 
@@ -163,7 +163,7 @@ Het middelste tabblad heet **DESS** (groen, Victron stuurt via VRM) of **RESS** 
 - **Start laden** en **Stop laden**, met de laadstroom per ampère.
 - **Start/stop** en **Stop**: een timer met begin- en eindtijd. Hij kan op de Cerbo lopen, dan hoeft je telefoon niet aan te staan. Vanaf RESS build 73 zit dat in RESS zelf; alleen met een oudere RESS heb je de losse flow in de map `nodered` nodig.
 - **Laadvoorstel**: vul de kWh in en kies een van de goedkoopste perioden. In de prijsgrafiek kun je het laadblok verslepen.
-- **Slim laden**: kies de auto, vul in hoe vol hij is en wanneer hij klaar moet zijn. RESS laadt op de goedkoopste kwartieren. Het is dezelfde planning als op het dashboard. De auto laadt aan één stuk; in de duurste kwartieren op 6 A.
+- **Slim laden**: kies de auto, vul in hoe vol hij is en wanneer hij klaar moet zijn. RESS laadt op de goedkoopste kwartieren. Het is dezelfde planning als op het dashboard. De auto laadt aan één stuk; in de duurste kwartieren op 6 A. Met een OBD2-dongle in de auto en een lezer bij de laadpaal komt de accustand vanzelf uit de auto (vanaf RESS build 78).
 - **Klaar of eerder gestopt**: onder de status staat waarom het laden stopte of nog doorgaat. Na afloop gaat de stand vanzelf naar *Uit*.
 - **Kosten** per kwartier en in totaal.
 
@@ -171,17 +171,17 @@ Het middelste tabblad heet **DESS** (groen, Victron stuurt via VRM) of **RESS** 
 
 <img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS Bediening"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse">
 
-- **Status**: wat RESS doet, waarom en wat er hierna komt, met een regel per apparaat.
+- **Status**: wat RESS doet, waarom en wat er hierna komt, met een regel per apparaat. Ook hoeveel zonnebonus er dit jaar al meetelt, als er een maximum is.
 - **Bediening**: Dynamic ESS en zonnebonus aan of uit, en handmatig laden, ontladen of wachten met een aftelklok.
 - **Planning**: de prijzen van twee dagen met de blokken, de accu en de cycli. Het laden van de auto is roze.
 - **Analyse**: de controles van RESS, het ontlaadplan en de laatste 25 meldingen.
-- **Instellingen** (tandwiel, alleen beheerder): dezelfde velden als op het dashboard. Na *Opslaan* meldt de app of RESS de waarden heeft bewaard. Hier staan ook formules met een ingangsdatum, bedragen herstellen, wekelijks vol laden en het logboek.
+- **Instellingen** (tandwiel, alleen beheerder): dezelfde velden als op het dashboard. Na *Opslaan* meldt de app of RESS de waarden heeft bewaard. Hier staan ook formules met een ingangsdatum, bedragen herstellen, wekelijks vol laden, een maximum voor de zonnebonus, externe apparaten en het logboek.
 
 Bedienen werkt met *Lokaal* en *VPN*. Via *VRM* zie je de laatst bekende gegevens.
 
 ## 7. Instellingen
 
-<img src="app/src/main/assets/handleiding/beeld/set.png" width="300" alt="Instellingen van ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="300" alt="Instellingen van RESS">
+<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="Instellingen van ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="Instellingen van RESS"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="Externe apparaten">
 
 | Blok | Wat je er regelt |
 | --- | --- |
@@ -191,14 +191,14 @@ Bedienen werkt met *Lokaal* en *VPN*. Via *VRM* zie je de laatst bekende gegeven
 | App-opties | hoe lang de app open blijft, bevestiging bij belangrijke knoppen |
 | Dashboard-tegels en Widget | indeling van het dashboard en de widgets |
 | Backup | backups maken en terugzetten: op de Cerbo, een USB-stick, SD-kaart of deze telefoon; uitwisselbaar met het dashboard |
-| SD-kaart | toestand van de kaart in de Cerbo, afmelden en ontbrekende geschiedenis terugzetten |
+| SD-kaart | toestand van de kaart in de Cerbo, oudste maand, wanneer hij bijna vol is, afmelden en ontbrekende geschiedenis terugzetten |
 | App resetten | alles op deze telefoon wissen |
 
 Onderaan staan **Handleiding**, **Vergrendelen**, **Afmelden** en de build van de app en van RESS. Een gebruiker of gast ziet alleen Profiel.
 
 ## 8. Verbinding
 
-De app probeert eerst *Lokaal*, dan *VPN* en dan *VRM*. Een VPN geldt als een directe verbinding: alles werkt dan zoals thuis.
+De app probeert eerst *Lokaal*, dan *VPN* en dan *VRM*. Een VPN geldt als een directe verbinding: alles werkt dan zoals thuis. Komt wifi of VPN terug, dan stapt de app vanzelf over van *VRM*.
 
 - **Poort**: standaard 1883, met TLS 8883.
 - **Tailscale op de Cerbo** (niet van Victron, op eigen verantwoording):
@@ -224,7 +224,7 @@ De app gebruikt de accounts van de Cerbo, dezelfde als het dashboard. Inloggen k
 
 - Wat een rol mag, staat vast en is gelijk aan het dashboard. Een andere rol geeft de beheerder bij *Accounts*. In de app staat het bij elke pagina met bediening achter de **?**, en als overzicht in de handleiding bij *Rollen en rechten*.
 - Staat RESS uit op de Cerbo, dan toont de app *RESS staat uit* in plaats van oude gegevens. Laden starten kan dan niet, stoppen wel; de statistieken lopen door.
-- Instellingen, accounts en leersessies zijn alleen voor de beheerder. Bij een gast zijn alle knoppen grijs; een tik legt uit waarom.
+- Instellingen, accounts, externe apparaten en leersessies zijn alleen voor de beheerder. Bij een gast zijn alle knoppen grijs; een tik legt uit waarom.
 - De app vergrendelt na 5, 15 of 30 minuten zonder aanraking. Daarna is alleen de pincode nodig, en na 1 uur ook weer de Authenticator-code.
 - Een nieuw account vraag je aan op het startscherm van het dashboard; de beheerder keurt het goed.
 - **Pincode vergeten?** (vanaf RESS build 76): herstel hem met je geboortedatum en je controlevraag. Lukt dat niet, dan stuurt de app een melding en geeft een beheerder je een tijdelijke pincode, die 24 uur werkt.

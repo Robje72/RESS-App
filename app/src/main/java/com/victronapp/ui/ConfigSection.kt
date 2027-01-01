@@ -115,6 +115,7 @@ private fun BackupBlock(app: VictronApp) {
 
     var export by remember { mutableStateOf<RessTransfer.Export?>(null) }
     var saved by remember { mutableStateOf<String?>(null) }
+    var made by remember { mutableStateOf<Pair<BackupPlace, Backup>?>(null) }
     var file by remember { mutableStateOf<JSONObject?>(null) }
     var opened by remember { mutableStateOf<RessTransfer.Opened?>(null) }
     var withAccount by remember { mutableStateOf(true) }
@@ -123,7 +124,7 @@ private fun BackupBlock(app: VictronApp) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    fun close() { step = null; export = null; saved = null; file = null; item = null; opened = null; pin = ""; error = null }
+    fun close() { step = null; export = null; saved = null; made = null; file = null; item = null; opened = null; pin = ""; error = null }
 
     fun failed(f: RessTransfer.Failure) {
         error = f.text; pin = ""
@@ -157,14 +158,18 @@ private fun BackupBlock(app: VictronApp) {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(e.bytes) } ?: throw java.io.IOException("kan het bestand niet schrijven")
                 }
-            }.onSuccess { saved = "Opgeslagen op de telefoon: ${e.name}"; step = Step.SAVED }.onFailure { error = "Opslaan mislukt: ${it.message}" }
+            }.onSuccess { saved = made?.let { "De backup staat op ${it.first.where} en op de telefoon: ${e.name}" } ?: "Opgeslagen op de telefoon: ${e.name}"; made = null; step = Step.SAVED }.onFailure { error = "Opslaan mislukt: ${it.message}" }
         }
     }
 
     fun doMake() {
         if (target == PHONE) go({ transfer.export(it, app.repo.config.value) }) { export = it; save.launch(it.name) }
         else go({ transfer.make(it, target, app.repo.config.value) }) { l ->
-            places = l; saved = "De backup staat op ${l.firstOrNull { it.id == target }?.where ?: "de Cerbo"}."; step = Step.SAVED
+            places = l
+            val p = l.firstOrNull { it.id == target }
+            // De nieuwste is de backup die net gemaakt is: die kan ook naar de telefoon
+            made = p?.backups?.maxByOrNull { it.madeAt ?: 0 }?.let { p to it }
+            saved = "De backup staat op ${p?.where ?: "de Cerbo"}."; step = Step.SAVED
         }
     }
 
@@ -230,7 +235,7 @@ private fun BackupBlock(app: VictronApp) {
     ModuleLine(app)
     message?.let { (t, ok) -> Text(t, style = ts(12.sp, 16.sp, FontWeight.SemiBold, if (ok) VC.Green else VC.Sun), modifier = Modifier.padding(top = 4.dp)) }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { start(demo = true) { target = if (stores && !blocked && places != null) BackupPlace.CERBO else PHONE; step = Step.MAKE } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Backup maken") }
+        OutlinedButton(onClick = { start(demo = true) { target = if (stores && !blocked) BackupPlace.CERBO else PHONE; step = Step.MAKE } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Backup maken") }
         // Een .json-bestand heeft niet op elke telefoon hetzelfde type: alles tonen en de inhoud controleren
         OutlinedButton(onClick = { start { open.launch(arrayOf("*/*")) } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Importeren") }
     }
@@ -250,18 +255,24 @@ private fun BackupBlock(app: VictronApp) {
 
     when (step) {
         Step.MAKE -> TransferDialog(
-            "Backup maken", busy, "De Cerbo maakt de backup…", error, gate.label, gate.pin, { gate.pin = it; error = null }, "Maken", onGo = { doMake() }, onDismiss = { close() },
+            "Backup maken", busy, "De Cerbo maakt de backup…", error, gate.label, gate.pin, { gate.pin = it; error = null }, if (target == PHONE) "Opslaan op de telefoon" else "Maken op ${places?.firstOrNull { it.id == target }?.where ?: "de Cerbo"}", onGo = { doMake() }, onDismiss = { close() },
         ) {
             val list = places
-            if (stores && !blocked && list != null) {
-                Text("Waar komt de backup?", style = ts(14.sp, 19.sp, FontWeight.SemiBold))
-                Column { (list.map { Triple(it.id, it.label, it.room) } + Triple(PHONE, "Deze telefoon", "je kiest zelf de map")).forEach { (id, l, sub) ->
-                    val can = id == PHONE || list.first { it.id == id }.writable
+            Text("Waar komt de backup?", style = ts(14.sp, 19.sp, FontWeight.SemiBold))
+            Column {
+                @Composable fun Place(id: String, label: String, sub: String, can: Boolean = true) =
                     Row(Modifier.fillMaxWidth().clickable(enabled = can && !busy) { target = id; error = null }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(target == id, null, enabled = can, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
-                        Column { Text(l, style = ts(14.sp, 18.sp, color = if (can) VC.Text else VC.Muted)); Text(sub, style = ts(11.sp, 15.sp, color = VC.Muted)) }
+                        Column { Text(label, style = ts(14.sp, 18.sp, color = if (can) VC.Text else VC.Muted)); Text(sub, style = ts(11.sp, 15.sp, color = VC.Muted)) }
                     }
-                } }
+                if (stores && !blocked) {
+                    if (list == null) Place(BackupPlace.CERBO, "Cerbo", "op de Cerbo zelf, hooguit ${BackupPlace.MAX} backups")
+                    else list.forEach { Place(it.id, it.label, it.room, it.writable) }
+                }
+                Place(PHONE, "Deze telefoon", "je kiest zelf de map")
+                if (stores && !blocked && list == null) TextButton({ load() }, enabled = live && !busy && (!gate.ask || gate.pin.length in 4..8)) { Text("Ook USB-stick en SD-kaart tonen") }
+                if (!stores) Text("Kiezen voor de Cerbo, een USB-stick of een SD-kaart kan vanaf RESS build 73.", style = ts(11.sp, 15.sp, color = VC.Muted))
+                else if (blocked) Text("De toegangsmodule op de Cerbo is te oud voor een backup op de Cerbo zelf, een USB-stick of een SD-kaart.", style = ts(11.sp, 15.sp, color = VC.Sun))
             }
             Text("De backup wordt versleuteld met ${app.sessions.elevatedBy?.first?.let { "de pincode van $it" } ?: "jouw pincode"}. Onthoud die: bij terugzetten met een andere pincode vraagt RESS erom.", style = ts(13.sp, 18.sp))
             Text("Dit gaat mee", style = ts(14.sp, 19.sp, FontWeight.SemiBold))
@@ -272,7 +283,13 @@ private fun BackupBlock(app: VictronApp) {
             }
             Text("Deel een backup niet: er staan sleutels in.", style = ts(13.sp, 18.sp, color = VC.Sun))
         }
-        Step.SAVED -> TransferDialog("Backup maken", false, "", null, null, "", {}, null, {}, onDismiss = { close() }) { Text(saved.orEmpty(), style = ts(14.sp, 19.sp, FontWeight.SemiBold, VC.Green)) }
+        Step.SAVED -> TransferDialog("Backup maken", busy, "Backup ophalen…", error, gate.label, gate.pin, { gate.pin = it; error = null }, null, {}, onDismiss = { close() }) {
+            Text(saved.orEmpty(), style = ts(14.sp, 19.sp, FontWeight.SemiBold, VC.Green))
+            made?.let { (p, b) ->
+                Text(b.name, style = ts(11.sp, 15.sp, color = VC.Muted))
+                OutlinedButton({ go({ transfer.fetch(it, p.id, b.name) }) { export = it; save.launch(it.name) } }, enabled = !busy && (!gate.ask || gate.pin.length in 4..8), modifier = Modifier.fillMaxWidth()) { Text("Ook opslaan op de telefoon") }
+            }
+        }
         Step.UNLOCK -> TransferDialog(
             "Backups bekijken", busy, "Backups ophalen…", error, gate.label, gate.pin, { gate.pin = it; error = null }, "Tonen", onGo = { load() }, onDismiss = { close() },
         ) { Text("RESS vraagt hiervoor je pincode.", style = ts(14.sp, 19.sp)) }
@@ -402,6 +419,11 @@ internal fun FileContent(
     }
     Text(
         listOfNotNull(made?.let { "Gemaakt op $it" }, o.account?.let { "door $it (Beheerder)" }).joinToString(" ") + if (o.build.isBlank()) "" else "\n${o.build}",
+        style = ts(12.sp, 17.sp, color = VC.Muted),
+    )
+    Text(
+        if (o.app != null) "Ook de instellingen van de app zitten erin." else if (o.hasApp) "De instellingen van de app in deze backup zijn niet te lezen en blijven zoals ze nu zijn."
+        else "Er zitten geen instellingen van de app in, want hij is niet met de app gemaakt. De app blijft zoals hij nu is.",
         style = ts(12.sp, 17.sp, color = VC.Muted),
     )
     val account = o.accountRows.orEmpty().takeIf { withAccount }.orEmpty()

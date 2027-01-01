@@ -39,6 +39,8 @@ data class SdLog(val on: Boolean, val from: String?, val to: String?, val mb: Do
 data class SdCard(
     val state: String, val reason: String?, val problem: String?, val text: String, val seen: Boolean, val present: Boolean, val mayRemove: Boolean,
     val totalMb: Double?, val freeMb: Double?, val pct: Int?, val ownMb: Double?, val copyMb: Double?, val copyTs: Long?, val log: SdLog?, val number: String,
+    /** Oudste maand op de kaart (JJJJ-MM) en de verwachting wanneer de kaart bijna vol is, als tekst (vanaf RESS build 78); null = niet gestuurd. */
+    val oldest: String? = null, val almostFull: String? = null,
 ) {
     val full get() = problem == "vol" || problem == "vol75"
 
@@ -54,11 +56,24 @@ data class SdCard(
     }
 
     companion object {
+        private val monthName = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale("nl", "NL"))
+        private fun month(s: String): String? = runCatching { java.time.YearMonth.parse(s).format(monthName) }.getOrNull()
+
+        private fun fullText(o: JSONObject): String? = when (o.str("soort")) {
+            "datum" -> month(o.str("maand"))?.let { "naar verwachting in $it" }
+            "lang" -> "duurt nog meer dan 20 jaar"
+            "termijn" -> "voorlopig niet"
+            "nu" -> "nu al"
+            "onbekend" -> "nog niet te zeggen"
+            else -> null
+        }
+
         fun of(o: JSONObject?): SdCard? = o?.let {
             SdCard(
                 it.str("stand"), it.str("reden").ifBlank { null }, it.str("probleem").ifBlank { null }, it.str("tekst"), it.optBoolean("gezien"), it.optBoolean("aanwezig"), it.optBoolean("magEruit"),
                 it.num("totaalMb"), it.num("vrijMb"), it.num("pct")?.toInt(), it.num("eigenMb"), it.num("kopieMb"), it.num("kopieTs")?.toLong()?.takeIf { t -> t > 0 },
                 it.optJSONObject("logboek")?.let { l -> SdLog(l.optBoolean("aan"), l.str("van").ifBlank { null }, l.str("tot").ifBlank { null }, l.num("mb")) }, it.str("nummer"),
+                month(it.str("oudste")), it.optJSONObject("bijnaVol")?.let { b -> fullText(b) },
             )
         }
     }
@@ -93,17 +108,17 @@ internal class BackupDemo(private val now: () -> Long) {
     private fun b(ago: Double, build: Int, by: String?): Backup {
         val t = now() - (ago * day).toLong()
         val z = Instant.ofEpochMilli(t).atZone(ZoneId.of("Europe/Amsterdam"))
-        return Backup("ress-backup_build%d_%s_%02d%02d.json".format(build, z.toLocalDate(), z.hour, z.minute), t, "Build $build", by)
+        return Backup("RESS-Backup_Pre-release-1.0.0_build%d_%s_%02d%02d.json".format(build, z.toLocalDate(), z.hour, z.minute), t, "Build $build", by)
     }
-    private var cerbo = listOf(b(0.6, 76, "Demo"), b(9.2, 75, "Demo"), b(31.4, 73, "Demo"))
-    private var usb = listOf(b(31.4, 73, "Demo"))
+    private var cerbo = listOf(b(0.6, 78, "Demo"), b(9.2, 77, "Demo"), b(31.4, 75, "Demo"))
+    private var usb = listOf(b(31.4, 75, "Demo"))
     private var card = JSONObject(CARD)
 
     fun places() = listOf(
         BackupPlace(BackupPlace.CERBO, "cerbo", "Cerbo", 812.0, true, null, cerbo), BackupPlace("sda1", "usb", "USB-stick", 14_200.0, true, null, usb),
         BackupPlace("mmcblk0p1", "sd", "SD-kaart", 27_400.0, true, null, emptyList()),
     )
-    fun make(place: String): String? { if (place == BackupPlace.CERBO) { if (cerbo.size >= BackupPlace.MAX) return FULL; cerbo = listOf(b(0.0, 76, "Demo")) + cerbo } else usb = listOf(b(0.0, 76, "Demo")) + usb; return null }
+    fun make(place: String): String? { if (place == BackupPlace.CERBO) { if (cerbo.size >= BackupPlace.MAX) return FULL; cerbo = listOf(b(0.0, 78, "Demo")) + cerbo } else usb = listOf(b(0.0, 78, "Demo")) + usb; return null }
     fun copy(from: String, name: String): String? {
         val b = places().first { it.id == from }.backups.first { it.name == name }
         if (from == BackupPlace.CERBO) { if (usb.none { it.name == name }) usb = usb + b } else if (cerbo.none { it.name == name }) { if (cerbo.size >= BackupPlace.MAX) return FULL; cerbo = cerbo + b }
@@ -121,6 +136,7 @@ internal class BackupDemo(private val now: () -> Long) {
         val today = DemoDay.today(now())
         val copy = DemoDay.start(today) + 3 * 3_600_000 + 15 * 60_000
         return JSONObject(card.toString()).put("kopieTs", if (copy > now()) copy - day else copy).put("logboek", JSONObject().put("aan", true).put("van", "${today.minusDays(87)}").put("tot", "$today").put("mb", 38))
+            .put("oudste", "${java.time.YearMonth.from(today.minusDays(200))}").put("bijnaVol", JSONObject().put("soort", "datum").put("maand", "${java.time.YearMonth.from(today).plusMonths(51)}"))
     }
 
     fun days(): List<LogDay> { val t = DemoDay.today(now()); return (0L..87L).map { LogDay(t.minusDays(it), 430.0) } }

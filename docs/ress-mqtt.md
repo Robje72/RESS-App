@@ -43,6 +43,7 @@ Vanaf RESS build 69 hangt het tempo af van de pagina die in de app open staat: 5
   Vanaf RESS build 77 ook `accu`: `ok: false` met `code: "capaciteit"` als de accucapaciteit op 0 staat. De app toont de teksten bovenaan RESS › Planning; er is dan geen planning.
 - `build` (getal, vanaf RESS build 77): het buildnummer van RESS, voor *RESS build N* op het inlogscherm en onderin Instellingen. De app onthoudt het laatste getal. Ontbreekt het veld, dan staat er *RESS build onbekend*.
 - `versie` (vanaf RESS build 78): `{ nummer, pre, tekst }`. De app toont `tekst` voor het buildnummer, zoals *RESS Pre-release 1.0.0 · Build 78*. Vergelijken gaat altijd op `build`. Ontbreekt het of is het `null`, dan staat er alleen het buildnummer.
+- `zonnebonusMax` (vanaf RESS build 78): `null` of `{ max, gebruikt, bereikt, zonderDagen, tekst }`, het maximum van de zonnebonus in kWh per kalenderjaar. De app toont *Zonnebonus dit jaar* bij Status, oranje als `bereikt` gevuld is, en `tekst` onder het veld *Maximum zonnebonus per jaar (kWh)* (`zonMaxKwh` in de instellingen; leeg = geen maximum, anders 100 t/m 1.000.000). Ontbreekt `zonMaxKwh`, dan staat het veld er niet.
 - Na 90 s zonder nieuwe `heartbeat` toont de app "Geen flow".
 
 ## `robosoft/ress/schema`
@@ -168,6 +169,9 @@ Een antwoord is `{ id, ok, code, fout, ts, ... }`. Blijft het 10 seconden uit, d
   er niets loopt, er op het dashboard geen planning klaarstaat en de keuzes nog dezelfde zijn. `concept`: `{ stand, start, stop }` = op het dashboard gekozen, nog niet gestart; de app toont dat.
 - `redenen` (vanaf RESS build 75): `[{ id, kleur, tekst }]`, zinnen onder de status van de laadpaal: waarom de stroom lager is, dat de auto doorlaadt, of hoe de sessie eindigde. `doorladen`: `{ sinds, tot }` zolang de auto na 100% doorlaadt.
   Eindigt een sessie voor het doel, dan meldt de app *Slim laden is gestopt voordat het doel gehaald was*.
+- **Accustand uit de auto** (OBD2, vanaf RESS build 78 met toegangsmodule 1.5.0): `slim.obd` (`{ lezer, nieuw, types }`), per auto `dongle`, `opnieuw`, `type`, `volgen`, `leren`, `vin`, `meting` en `details`, en verder `slim.aanvangVan`, `slim.aanvangTekst` en `slim.volgt`.
+  Ontbreekt `slim.obd`, dan toont de app niets van de dongle. Opdrachten, elk met `auto`: `dongleKoppel` (`dongle`), `dongleLos`, `autoType` (`type`, `null` = niet gekozen) en `autoVolgen` (`volgen` of `leren`).
+  Bij `code: "vin"` vraagt de app *Andere auto?* en stuurt hij na de bevestiging `toch: true` mee.
 - **Laadtimer**: vanaf RESS build 73 voert RESS `robosoft/evtimer/set` zelf uit (`robosoft/evtimer/state` heeft dan `van: "ress"`). Alleen met een oudere RESS is de losse flow uit de map `nodered` nodig.
   Vanaf RESS build 76 gaat `timer.mode` na afloop terug naar 0 (Uit).
 - **Laadgrafiek**: `sessies: [{ start, stop, loopt, kwh, piekW, stukken: [{ t, w: [] }], stroom: [[ts, A]], fase: [[ts, "l"]] }]`, één meting per `stap` seconden. De app vraagt dit pas als de gebruiker een laadsessie opent.
@@ -194,7 +198,7 @@ en daarna `overnemen` met `token` en `metAccount: true`, allebei zonder `beheerd
 **Backups op de Cerbo, stick of kaart** (vanaf RESS build 73): `backups` (de lijst, `max: 5`), `backupMaken` (`plek`, `app`), `backupOphalen`, `backupToevoegen` (een backup van de telefoon), `backupKopieren` en `backupWissen`, en `importeer` met `backup: { plek, naam }`.
 Het deel van de app komt bij `importeer` terug in `app`. `code: "vol"` = er staan er al 5 op de Cerbo; er wordt nooit vanzelf een gewist. Zolang er geen Beheerder is, werken `backups` en `importeer` met `backup` zonder `beheerder`.
 
-**SD-kaart** (vanaf RESS build 73): de app toont `status.sdKaart` en stuurt `kaartGezien`, `kaartAfmelden`, `kaartGebruiken`, `kaartVergeten` en `geschiedenisTerug`. De pop-up komt na het inloggen als Beheerder als `probleem` gevuld is en `gezien` niet `true`.
+**SD-kaart** (vanaf RESS build 73): de app toont `status.sdKaart` en stuurt `kaartGezien`, `kaartAfmelden`, `kaartGebruiken`, `kaartVergeten` en `geschiedenisTerug`. Vanaf RESS build 78 ook `oudste` (`JJJJ-MM`) en `bijnaVol` (`{ soort, maand }`, met `soort` `datum`, `lang`, `termijn`, `nu` of `onbekend`), voor *Oudste maand op de kaart* en *Bijna vol*. De pop-up komt na het inloggen als Beheerder als `probleem` gevuld is en `gezien` niet `true`.
 
 **Logboek** (vanaf RESS build 74): `logDagen` geeft de dagen, `logDag` (`dag`, `deel`) een dag in delen van hooguit 64 kB, een stuk JSON per regel.
 
@@ -204,6 +208,17 @@ Daarna moet Node-RED op de GX een keer uit en aan (`klaargezet: true`). Vanaf RE
 Vanaf RESS build 72 staat elk verschil apart in `regels`, en in `account.regels` wat er wijzigt als het account meegaat. Zijn beide leeg, dan toont de app "Geen verschillen". Vóór `overnemen` vraagt de app "Ben je zeker?".
 
 `start` in `robosoft/ress/laden/cmd`: vanaf RESS build 72 kan het antwoord na een nieuwe berekening komen; de app wacht 25 seconden. Bij `code: "tekort"` leest hij `slim.popup` uit het volgende bericht `laden`.
+
+## Externe apparaten: `robosoft/ress/apparaten` (vanaf RESS build 78, app build 91)
+
+Retained: `{ v, ts, apparaten, nieuw, auto }`. De app toont dit alleen aan een beheerder, in het blok *Externe apparaten* bij de instellingen van RESS, en meldt dan de pagina `apparaten` als open. Het bericht komt op elke telefoon binnen; daarom bewaart de app het niet op de telefoon.
+
+- `apparaten`: `{ id, naam, merk, firmware, online, vers, ts, leeg, viaWeg, teNieuw, velden }`. Van `velden` gebruikt de app `naam`, `groep`, `tekst` (`null` = onbekend), `hoofd` (ook ingeklapt in beeld) en `let` (oranje). `ts` is het moment van de meting.
+- `nieuw`: gevonden, nog niet gekoppeld: `{ id, naam, merk, aantal, teNieuw }`.
+- `auto`: `{ kan, sleutel, online, geldigUur, nieuw, autos: [{ naam, soc, ts }] }`. Alleen in beeld als `kan` en `sleutel` allebei `true` zijn.
+- Opdrachten op `robosoft/ress/apparaten/cmd`, altijd met `beheerder: { naam, pincode }`: `koppel` en `ontkoppel` (`apparaat`), `naam` (`apparaat`, `naam` tot en met 40 tekens) en `opslaan` (`geldigUur`, 1 t/m 48). Antwoord op `robosoft/ress/apparaten/antwoord`, met `tekst`; de app wacht 25 seconden.
+
+Ontbreekt het bericht, dan is het een oudere RESS en staat het blok er niet.
 
 ## `robosoft/ress/app/open` (van de app naar de flow, niet retained, vanaf app build 81)
 

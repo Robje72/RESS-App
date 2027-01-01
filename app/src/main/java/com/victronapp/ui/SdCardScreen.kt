@@ -120,6 +120,10 @@ private fun SdCardBlock(app: VictronApp, k: SdCard?, blocked: Boolean) = Column(
             k.log?.let { l -> Line("Logboek", if (l.from == null) (if (l.on) "begint vanzelf" else "nog geen") else "vanaf ${day(l.from)} · ${mbText(l.mb)}") }
         }
         if (k.ownMb != null) Line("Gebruikt door RESS", mbText(k.ownMb))
+        if (k.reason == null) {
+            k.oldest?.let { Line("Oudste maand op de kaart", it) }
+            k.almostFull?.let { Line("Bijna vol", it, if (it == "nu al") VC.Sun else VC.Text) }
+        }
     }
     if (k.text.isNotBlank() && !(k.state == "afgemeld" && !k.mayRemove && "eruit" in k.text)) Text(k.text, style = ts(13.sp, 18.sp, FontWeight.SemiBold, if (k.mayRemove) VC.Green else VC.Sun))
     if (k.reason != null) Text("Backups op de Cerbo en op de telefoon werken gewoon. De logbestanden van Victron op de kaart ook.", style = muted)

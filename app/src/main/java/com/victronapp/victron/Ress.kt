@@ -118,7 +118,17 @@ data class RessStatus(
     val reportsRecalc: Boolean = false,
     /** null = RESS stuurt het niet (t/m build 73). */
     val gaps: RessGaps? = null,
+    /** null = er is geen maximum ingevuld, of RESS stuurt het niet (t/m build 77). */
+    val bonusMax: BonusMax? = null,
 )
+
+/** Het maximum van de zonnebonus per kalenderjaar (vanaf RESS build 78), in kWh. used: null tot de teller loopt. reached: het maximum is bereikt. text: uitleg van RESS. */
+data class BonusMax(val max: Double, val used: Double?, val reached: Boolean, val text: String) {
+    val short: String get() = (used?.let { kwh(it) } ?: "-") + " van ${kwh(max)} kWh"
+    val explain: String get() = (text + if (reached) "" else " Is het maximum bereikt, dan rekent RESS tot 1 januari met de gewone verkoopformule.").trim()
+
+    private fun kwh(v: Double) = String.format(java.util.Locale("nl", "NL"), "%,d", Math.round(v))
+}
 
 /** soc: doel/ondergrens van het blok. measured: gemeten SoC (verleden). forecast: verwachte SoC (vanaf nu). solar: verwachte zonopbrengst in kWh, null = geen voorspelling.
  * solarToBattery: zon die naar de accu ging of naar verwachting gaat in kWh, null = niet gestuurd (RESS t/m build 67). */
@@ -230,7 +240,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
             if (field == v) return
             field = v
             history.forget(); recalc.close()
-            rebuild(); rebuildStats(); rebuildForecast(); rebuildSmart(); rebuildHealth()
+            rebuild(); rebuildStats(); rebuildForecast(); rebuildSmart(); rebuildHealth(); rebuildDevices()
             demoJob?.cancel()
             // Een knop in de demo werkt meteen; verder schuift de demo mee met de klok
             demoJob = if (v) scope.launch {
@@ -250,6 +260,10 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
 
     /** Accugezondheid en de leersessie. */
     val health = HealthStore(this, scope)
+
+    /** Externe apparaten, alleen voor een beheerder. */
+    val devices = DeviceStore(this)
+    private var lastDevices: String? = null
 
     /** Bericht dat RESS in deze verbinding stuurde; null = nog niet binnen. */
     fun received(topic: String): String? = conn.mqtt.extra.value[topic]
@@ -279,6 +293,8 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
                 if (store(listOf(Money.TOPIC))) _money.value = Money.parse(raw[Money.TOPIC])
                 if (store(listOf(SmartStore.TOPIC))) rebuildSmart()
                 if (store(listOf(HealthStore.TOPIC))) rebuildHealth()
+                // Niet bewaren: het bericht komt op elke telefoon, maar is alleen voor een beheerder
+                m[DeviceStore.TOPIC]?.takeIf { it != lastDevices }?.let { lastDevices = it; rebuildDevices() }
                 smart.retryReset()
             }
         }
@@ -327,7 +343,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
     }
 
     /** Waarom [send] niets verstuurde. */
-    fun refusal(what: String = "bedienen"): String = if (viewOnly) GUEST else off()?.refusal ?: if (learning() != null) LEARNING else "Alleen thuis of via VPN te $what"
+    fun refusal(): String = if (viewOnly) GUEST else off()?.refusal ?: if (learning() != null) LEARNING else notSent(link(System.currentTimeMillis()), "Niet gelukt")
 
     /** Instellingen opslaan en wachten op de uitkomst: RESS slaat niets op als een waarde niet klopt. error = null: opgeslagen. */
     suspend fun saveSettings(block: String, values: JSONObject): RessReply = save("instellingen") { put("blok", block); put("waarden", values) }
@@ -341,7 +357,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
     private suspend fun save(cmd: String, fill: JSONObject.() -> Unit): RessReply {
         var at = 0L
         if (demo) { kotlinx.coroutines.delay(400); send(cmd, fill); return RessReply(null, null) }
-        if (!send(cmd) { fill(); at = getLong("sentAt") }) return RessReply(refusal("wijzigen"), null)
+        if (!send(cmd) { fill(); at = getLong("sentAt") }) return RessReply(refusal(), null)
         val r = withTimeoutOrNull(10_000) {
             conn.mqtt.extra.mapNotNull { m -> m[CMD_REPLY]?.let { runCatching { JSONObject(it) }.getOrNull() } }.first { it.optLong("sentAt") == at && !RecalcStore.isOutcome(it) }
         } ?: return RessReply("Geen antwoord van RESS. Kijk of de wijziging is overgenomen en probeer het anders opnieuw.", null)
@@ -375,6 +391,24 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
         }
     }
 
+    /** Staat de verbinding op VRM of wordt hij net hersteld, dan eerst proberen of de Cerbo nu wel rechtstreeks bereikbaar is. */
+    private suspend fun connected(): RessLink {
+        fun now() = link(System.currentTimeMillis())
+        val first = now()
+        if (first == RessLink.RESTORING || first == RessLink.VRM && conn.stepUp()) withTimeoutOrNull(6_000) { while (now() != RessLink.LIVE) kotlinx.coroutines.delay(150) }
+        return now()
+    }
+
+    /** Waarom een opdracht niet weg kon, en wat je eraan doet. */
+    private fun notSent(l: RessLink, start: String = "Niet verstuurd"): String = "$start: " + when (l) {
+        RessLink.VRM -> "je bent onderweg verbonden (VRM). Bedienen kan alleen thuis via wifi of via VPN. Ben je thuis of staat VPN aan, tik dan bovenin op VRM om opnieuw te verbinden."
+        RessLink.RESTORING -> "de verbinding wordt nog hersteld. Probeer het zo opnieuw."
+        RessLink.OFFLINE -> if (conn.state.value is ConnState.Connecting) "de app is nog aan het verbinden. Probeer het zo opnieuw."
+            else "er is geen verbinding. Zet wifi of VPN aan en tik bovenin op Offline om opnieuw te verbinden."
+        RessLink.UNREACHABLE -> "RESS op de Cerbo antwoordt niet. Kijk of Node-RED draait en probeer het over een minuut opnieuw."
+        RessLink.LIVE -> "probeer het opnieuw."
+    }
+
     /**
      * Opdracht met antwoord (Slim laden, Accugezondheid, backups). error = null: RESS heeft hem aangenomen. Wordt nooit vanzelf herhaald.
      * [always]: mag ook als RESS uit staat of tijdens een leersessie, omdat er niets door verandert.
@@ -382,7 +416,8 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
     suspend fun order(
         topic: String, reply: String, action: String, always: Boolean = false, timeoutMs: Long = 10_000, fill: JSONObject.() -> Unit = {},
     ): RessReply {
-        if (link(System.currentTimeMillis()) != RessLink.LIVE) return RessReply("Niet verstuurd: bedienen kan alleen thuis via wifi of via VPN.", null)
+        val at = connected()
+        if (at != RessLink.LIVE) return RessReply(notSent(at), null)
         if (viewOnly && action != "grafiek") return RessReply(GUEST, null)
         if (!always) off()?.let { return RessReply(it.refusal, null) }
         // Tijdens een leersessie mag alleen de leersessie zelf stoppen; grafieken bekijken kan altijd
@@ -396,14 +431,16 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
 
     /** Andere Cerbo ingesteld zonder in te loggen: de bewaarde gegevens (met o.a. adres en VRM-site) van de telefoon halen. */
     fun forget() {
-        raw.clear()
+        raw.clear(); lastDevices = null
         prefs.edit().clear().apply()
-        rebuild(); rebuildForecast(); rebuildSmart(); rebuildHealth(); _stats.value = CerboStats(); _money.value = null; history.forget()
+        rebuild(); rebuildForecast(); rebuildSmart(); rebuildHealth(); rebuildDevices(); _stats.value = CerboStats(); _money.value = null; history.forget()
     }
 
     private fun rebuildForecast() {
         _forecast.value = if (demo) EnergyForecast.demo(System.currentTimeMillis()) else EnergyForecast.parse(raw[EnergyForecast.TOPIC])
     }
+
+    private fun rebuildDevices() = devices.load(lastDevices, demo)
 
     private fun rebuildHealth() = health.load(raw[HealthStore.TOPIC], demo)
 
@@ -474,6 +511,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
                 backupBlocked = o.optJSONObject("installatie")?.optJSONObject("module")?.let { if (it.has("backup")) !it.optBoolean("backup", true) else it.optBoolean("oud", false) } ?: false,
                 knowsBackups = o.has("sdKaart"),
                 card = SdCard.of(o.optJSONObject("sdKaart")),
+                bonusMax = o.optJSONObject("zonnebonusMax")?.let { b -> b.dbl("max")?.takeIf { it > 0 }?.let { BonusMax(it, b.dbl("gebruikt"), (b.dbl("bereikt") ?: 0.0) > 0, b.str("tekst")) } },
                 reportsRecalc = o.has("installatie"),
                 gaps = o.optJSONObject("prijzen")?.let { p -> RessGaps(gap(p, "vandaag"), gap(p, "morgen"), gap(p, "zon"), gap(p, "accu")) },
             )

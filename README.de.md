@@ -14,7 +14,7 @@ Android-App für eine Victron-Anlage mit Cerbo GX, Hausbatterie und EV Charging 
 
 | Build | Änderungen |
 | --- | --- |
-| 91 | **Widgets**: Das Wallbox-Widget gehört jetzt von selbst zu dem, der sich zuerst anmeldet und bedienen darf, auch zu einem Administrator und nach dem Zurücksetzen eines Backups. Gehört es noch niemandem, steht dort *Geen account* (kein Konto). Die Werte auf beiden Widgets werden immer jede Viertelstunde aktualisiert. |
+| 91 | **Externe Geräte** (nur Administrator): eigene Geräte, zum Beispiel an einer Wärmepumpe, koppeln und sehen, was sie messen. **Akkustand des Autos**: Mit einem OBD2-Dongle füllt sich *Accu bij aanvang* (Batterie zu Beginn) von selbst aus, und *Gegevens uit de auto* (Daten aus dem Auto) zeigt den Rest. **Sonnenbonus**: ein Maximum pro Jahr, bei *Status* steht, wie viel schon zählt. **SD-Karte**: der älteste Monat und wann die Karte fast voll ist. Diese vier brauchen RESS Build 78. **Verbindung**: Kommt WLAN oder VPN zurück, wechselt die App von selbst von VRM, und eine Meldung sagt, was du tun kannst. **Backup**: Du wählst immer selbst, wohin es kommt. **Widgets**: Das Wallbox-Widget gehört jetzt von selbst zu dem, der sich zuerst anmeldet und bedienen darf, auch zu einem Administrator und nach dem Zurücksetzen eines Backups. Gehört es noch niemandem, steht dort *Geen account* (kein Konto). Die Werte auf beiden Widgets werden immer jede Viertelstunde aktualisiert. |
 | 90 | Pre-release 1.0.0. Bereit für RESS Build 78. **Name**: App und Dashboard heißen überall *RESS*, und die App zeigt ihren Versionsnamen mit der Buildnummer, auch den von RESS. **Formeln**: Der Vorschlag für 2027 rechnet beim Verkauf mit dem reinen Marktpreis, wie Zonneplan ihn an Privatkunden zahlt; deine eigenen Formeln bleiben, wie sie sind. **Statistik**: Bei *Gisteren* (gestern) steht der letzte Batteriestand des Tages. **Intelligentes Laden**: Nach einer unterbrochenen Verbindung werden nicht gestartete Einstellungen schneller zurückgesetzt. Die App ruft weniger Daten ab, das hilft unterwegs. |
 | 89 | Bereit für RESS Build 77. **Statistik**: Unter dem Energiediagramm steht hinter jedem Teil die Summe, bei *Morgen* die Prognose, und hinter der Batterie der Stand. **Batteriegesundheit**: der Wirkungsgrad der Wechselrichter pro Monat, für Laden, Entladen und beides zusammen. **Einstellungen von RESS**: Drei Felder, die RESS nicht mehr verwendet, sind weg. Die Batteriekapazität ist 1 bis 1000 kWh; steht sie auf 0, siehst du bei *Planning* (Planung), warum es keine Planung gibt. Wischen geht zuerst die Knöpfe entlang, von *Gisteren* (gestern) bis *History*, und erst dann zu einer anderen Seite. **Demo**: mit den neuen Teilen aktualisiert. |
 
@@ -163,7 +163,7 @@ Der mittlere Tab heißt **DESS** (grün, Victron steuert über VRM) oder **RESS*
 - **Start laden** (Laden starten) und **Stop laden** (stoppen), mit dem Ladestrom in Schritten von 1 A.
 - **Start/stop** und **Stop**: ein Timer mit Start- und Endzeit. Er kann auf dem Cerbo laufen, dann muss dein Telefon nicht eingeschaltet sein. Ab RESS Build 73 steckt das in RESS selbst; nur mit einem älteren RESS brauchst du den separaten Flow im Ordner `nodered`.
 - **Laadvoorstel** (Ladevorschlag): Gib die kWh ein und wähle einen der günstigsten Zeiträume. Im Preisdiagramm kannst du den Ladeblock verschieben.
-- **Slim laden** (smart laden): Wähle das Auto, gib ein, wie voll es ist und wann es fertig sein muss. RESS lädt in den günstigsten Viertelstunden. Es ist dieselbe Planung wie auf dem Dashboard. Das Auto lädt ohne Unterbrechung, in den teuersten Viertelstunden mit 6 A.
+- **Slim laden** (smart laden): Wähle das Auto, gib ein, wie voll es ist und wann es fertig sein muss. RESS lädt in den günstigsten Viertelstunden. Es ist dieselbe Planung wie auf dem Dashboard. Das Auto lädt ohne Unterbrechung, in den teuersten Viertelstunden mit 6 A. Mit einem OBD2-Dongle im Auto und einem Leser bei der Wallbox kommt der Akkustand von selbst aus dem Auto (ab RESS Build 78).
 - **Fertig oder früher gestoppt**: unter dem Status steht, warum das Laden stoppte oder noch weitergeht. Danach geht der Modus von selbst auf *Uit* (aus).
 - **Kosten** pro Viertelstunde und insgesamt.
 
@@ -171,17 +171,17 @@ Der mittlere Tab heißt **DESS** (grün, Victron steuert über VRM) oder **RESS*
 
 <img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS-Bedienung"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planung"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse">
 
-- **Status**: was RESS tut, warum und was danach kommt, mit einer Zeile pro Gerät.
+- **Status**: was RESS tut, warum und was danach kommt, mit einer Zeile pro Gerät. Auch wie viel Sonnenbonus dieses Jahr schon zählt, wenn es ein Maximum gibt.
 - **Bediening** (Bedienung): Dynamic ESS und Sonnenbonus ein oder aus, und manuell laden, entladen oder warten mit einer Countdown-Uhr.
 - **Planning** (Planung): die Preise von zwei Tagen mit den Blöcken, der Batterie und den Zyklen. Das Laden des Autos ist rosa.
 - **Analyse**: die Prüfungen von RESS, der Entladeplan und die letzten 25 Meldungen.
-- **Instellingen** (Zahnrad, nur Administrator): dieselben Felder wie auf dem Dashboard. Nach *Opslaan* (speichern) meldet die App, ob RESS die Werte gespeichert hat. Hier stehen auch Formeln mit Startdatum, Beträge korrigieren, wöchentlich voll laden und das Protokoll.
+- **Instellingen** (Zahnrad, nur Administrator): dieselben Felder wie auf dem Dashboard. Nach *Opslaan* (speichern) meldet die App, ob RESS die Werte gespeichert hat. Hier stehen auch Formeln mit Startdatum, Beträge korrigieren, wöchentlich voll laden, ein Maximum für den Sonnenbonus, externe Geräte und das Protokoll.
 
 Bedienen funktioniert mit *Lokaal* und *VPN*. Über *VRM* siehst du die zuletzt bekannten Daten.
 
 ## 7. Einstellungen
 
-<img src="app/src/main/assets/handleiding/beeld/set.png" width="300" alt="Einstellungen von ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="300" alt="Einstellungen von RESS">
+<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="Einstellungen von ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="Einstellungen von RESS"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="Externe Geräte">
 
 | Block | Was du dort regelst |
 | --- | --- |
@@ -191,14 +191,14 @@ Bedienen funktioniert mit *Lokaal* und *VPN*. Über *VRM* siehst du die zuletzt 
 | App-opties (App-Optionen) | wie lange die App offen bleibt, Bestätigung bei wichtigen Knöpfen |
 | Dashboard-tegels und Widget | Aufteilung des Dashboards und der Widgets |
 | Backup | Backups erstellen und wiederherstellen: auf dem Cerbo, einem USB-Stick, einer SD-Karte oder diesem Telefon; austauschbar mit dem Dashboard |
-| SD-kaart (SD-Karte) | Zustand der Karte im Cerbo, abmelden und fehlenden Verlauf wiederherstellen |
+| SD-kaart (SD-Karte) | Zustand der Karte im Cerbo, ältester Monat, wann sie fast voll ist, abmelden und fehlenden Verlauf wiederherstellen |
 | App resetten (App zurücksetzen) | alles auf diesem Telefon löschen |
 
 Unten stehen **Handleiding** (Anleitung), **Vergrendelen** (sperren), **Afmelden** (abmelden) und der Build der App und von RESS. Ein Benutzer oder Gast sieht nur Profiel.
 
 ## 8. Verbindung
 
-Die App versucht zuerst *Lokaal*, dann *VPN* und dann *VRM*. Ein VPN gilt als direkte Verbindung: Alles funktioniert dann wie zu Hause.
+Die App versucht zuerst *Lokaal*, dann *VPN* und dann *VRM*. Ein VPN gilt als direkte Verbindung: Alles funktioniert dann wie zu Hause. Kommt WLAN oder VPN zurück, wechselt die App von selbst von *VRM*.
 
 - **Port**: standardmäßig 1883, mit TLS 8883.
 - **Tailscale auf dem Cerbo** (nicht von Victron, auf eigene Verantwortung):
@@ -224,7 +224,7 @@ Die App verwendet die Konten des Cerbo, dieselben wie das Dashboard. Anmelden ge
 
 - Was eine Rolle darf, steht fest und ist gleich wie auf dem Dashboard. Eine andere Rolle vergibt der Administrator bei *Accounts* (Konten). In der App steht es auf jeder Seite mit Bedienung hinter dem **?** und als Übersicht in der Anleitung unter *Rollen und Rechte*.
 - Ist RESS auf dem Cerbo ausgeschaltet, zeigt die App *RESS staat uit* (RESS ist aus) statt alter Daten. Laden starten geht dann nicht, stoppen schon; die Statistik läuft weiter.
-- Einstellungen, Konten und Lernsitzungen sind nur für den Administrator. Bei einem Gast sind alle Knöpfe grau; ein Tipp erklärt, warum.
+- Einstellungen, Konten, externe Geräte und Lernsitzungen sind nur für den Administrator. Bei einem Gast sind alle Knöpfe grau; ein Tipp erklärt, warum.
 - Die App sperrt sich nach 5, 15 oder 30 Minuten ohne Berührung. Danach ist nur die PIN nötig, und nach 1 Stunde auch wieder der Authenticator-Code.
 - Ein neues Konto beantragst du auf dem Startbildschirm des Dashboards; der Administrator genehmigt es.
 - **Pincode vergeten?** (PIN vergessen, ab RESS Build 76): stelle sie mit deinem Geburtsdatum und deiner Sicherheitsfrage wieder her. Klappt das nicht, sendet die App eine Meldung und ein Administrator gibt dir eine vorläufige PIN, die 24 Stunden gilt.

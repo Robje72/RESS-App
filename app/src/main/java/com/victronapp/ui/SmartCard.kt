@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.victronapp.ui.theme.VC
+import com.victronapp.victron.CarLink
+import com.victronapp.victron.CarObd
 import com.victronapp.victron.SmartBar
 import com.victronapp.victron.SmartCar
 import com.victronapp.victron.SmartCharge
@@ -76,6 +78,8 @@ private val AutoSun = Color(0xFFF5C542)
 private val HomeCharge = Color(0xFFAB47BC)
 private val HomeToCar = Color(0xFFC6D93B)
 private val HomeToGrid = Color(0xFF43A047)
+/** Gemeten in de auto, dezelfde kleur als op het dashboard. */
+private val Measured = Color(0xFF4DB6AC)
 
 @Composable
 private fun SmartPanel(border: Color = VC.Border, content: @Composable ColumnScope.() -> Unit) {
@@ -145,9 +149,13 @@ fun SmartInputCard(store: SmartStore, d: SmartCharge, s: SmartPlan, canEdit: Boo
         Title(if (smart) "Slim laden" else "Auto en doel")
         if (d.running) {
             Text(s.runText.ifBlank { s.goalText.ifBlank { "Slim laden loopt" } + ", klaar om ${s.ready}" }, style = ts(15.sp, 20.sp, FontWeight.SemiBold))
+            s.follow?.let { Text(it.text, style = ts(13.sp, 18.sp, color = if (it.valid) Measured else VC.Sun), modifier = Modifier.padding(top = 3.dp)) }
             Text("Vast tijdens het laden. Eerst Stop timer om te wijzigen.", style = ts(11.sp, 15.sp, color = VC.Muted))
         } else {
             val car = s.cars.firstOrNull { it.id == s.chosen }
+            if (s.obd?.online == false && car?.obd?.linked == true) SmartNote("De lezer voor de accustand van de auto is niet bereikbaar.")
+            if (car?.obd?.again == true) SmartNote("De lezer heeft een nieuwe sleutel. Koppel de dongle opnieuw: tik op het potlood.")
+            if (car?.obd?.otherCar == true) SmartNote("De dongle zit in een andere auto dan in dit profiel. Controleer bij het potlood of de juiste dongle gekoppeld is.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Line, RoundedCornerShape(10.dp))
@@ -173,11 +181,12 @@ fun SmartInputCard(store: SmartStore, d: SmartCharge, s: SmartPlan, canEdit: Boo
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PercentTile("Accu bij aanvang", from, 0..95, "bij elke start invullen", canEdit, Modifier.weight(1f),
+                PercentTile("Accu bij aanvang", from, 0..95, s.fromText.replace("gemeten in de auto om", "gemeten om").ifBlank { "bij elke start invullen" }, canEdit, Modifier.weight(1f), measured = s.fromCar && SmartStore.FROM !in pending,
                     minus = maxOf(0, (from ?: 40) - 5), plus = minOf(95, (from ?: 35) + 5)) { onEdit(); store.edit(SmartStore.FROM, it) }
                 PercentTile("Laden tot", goal, s.goalMin..100, if (s.goalFixed) "vast vanaf 75% bij aanvang" else "minimaal ${s.goalMin}%", canEdit && !s.goalFixed, Modifier.weight(1f),
                     minus = maxOf(s.goalMin, goal - 5), plus = minOf(100, goal + 5)) { onEdit(); store.edit(SmartStore.GOAL, it) }
             }
+            car?.obd?.takeIf { it.linked && it.at != null }?.let { CarDataRow(car.name, it) }
             if (smart) {
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -213,11 +222,11 @@ fun SmartInputCard(store: SmartStore, d: SmartCharge, s: SmartPlan, canEdit: Boo
             if (s.explain.isNotBlank()) Text(s.explain, style = ts(11.sp, 15.sp, color = VC.Muted), modifier = Modifier.padding(top = 7.dp))
         } else Text("De stoptijd en het laadvoorstel volgen uit de auto, de aanvang en het doel.", style = ts(11.sp, 15.sp, color = VC.Muted), modifier = Modifier.padding(top = 8.dp))
     }
-    profile?.let { CarDialog(store, it, s.cars) { profile = null } }
+    profile?.let { CarDialog(store, it, s) { profile = null } }
 }
 
 @Composable
-private fun PercentTile(label: String, value: Int?, range: IntRange, sub: String, enabled: Boolean, modifier: Modifier, minus: Int, plus: Int, onChange: (Int) -> Unit) {
+private fun PercentTile(label: String, value: Int?, range: IntRange, sub: String, enabled: Boolean, modifier: Modifier, minus: Int, plus: Int, measured: Boolean = false, onChange: (Int) -> Unit) {
     Column(modifier.background(VC.Bg, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = ts(12.sp, 15.sp, color = VC.Muted), maxLines = 1)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +235,7 @@ private fun PercentTile(label: String, value: Int?, range: IntRange, sub: String
             Round("+", enabled && (value == null || value < range.last)) { onChange(plus) }
         }
         PercentSlider(value ?: range.first, range, enabled, onChange)
-        Text(sub, style = ts(11.sp, 14.sp, color = VC.Muted), maxLines = 1)
+        Text(sub, style = ts(11.sp, 14.sp, color = if (measured) Measured else VC.Muted), maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
@@ -430,7 +439,7 @@ private fun Choice(title: String, sub: String, value: String, onClick: () -> Uni
 
 /** Autoprofiel: nieuw of wijzigen. Blijft open tot RESS het heeft aangenomen. */
 @Composable
-private fun CarDialog(store: SmartStore, car: SmartCar, cars: List<SmartCar>, onDismiss: () -> Unit) {
+private fun CarDialog(store: SmartStore, car: SmartCar, plan: SmartPlan, onDismiss: () -> Unit) {
     fun show(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else v.toString().replace('.', ',')
     var name by remember { mutableStateOf(car.name) }
     var cap by remember { mutableStateOf(show(car.capacity)) }
@@ -439,6 +448,7 @@ private fun CarDialog(store: SmartStore, car: SmartCar, cars: List<SmartCar>, on
     var remove by remember { mutableStateOf(false) }
     val busy by store.busy.collectAsState()
     val new = car.id.isEmpty()
+    val cars = plan.cars
     fun save() {
         val n = name.trim(); val c = cap.replace(',', '.').toDoubleOrNull(); val l = loss.replace(',', '.').toDoubleOrNull()
         error = when {
@@ -461,15 +471,109 @@ private fun CarDialog(store: SmartStore, car: SmartCar, cars: List<SmartCar>, on
         OutlinedTextField(cap, { cap = it.take(6) }, label = { Text("Bruikbare capaciteit (kWh)") }, singleLine = true, keyboardOptions = number, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         OutlinedTextField(loss, { loss = it.take(5) }, label = { Text("Verwacht verlies (%)") }, singleLine = true, keyboardOptions = number, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         Text("Het verlies leert zich na elke sessie bij. Zelf wijzigen begint de leercurve opnieuw.", style = ts(12.sp, 16.sp, color = VC.Muted), modifier = Modifier.padding(top = 8.dp))
+        val now = cars.firstOrNull { it.id == car.id }; val link = now?.obd
+        if (link != null && plan.obd != null) DongleBlock(store, now, link, plan.obd, busy) { error = it }
         error?.let { Text(it, style = ts(13.sp, 17.sp, FontWeight.SemiBold, VC.Red), modifier = Modifier.padding(top = 8.dp)) }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!new) GreyLink("Verwijderen", busy == null, VC.Red) { remove = true }
             Spacer(Modifier.weight(1f))
-            GreyLink("Annuleren", true, VC.Blue, onDismiss)
+            GreyLink(if (new || plan.obd == null) "Annuleren" else "Sluiten", true, VC.Blue, onDismiss)
             GreyLink(if (busy == "slimAuto") "Bezig…" else "Opslaan", busy == null, VC.Blue) { save() }
         }
     }
     if (remove) ConfirmDialog("Auto verwijderen?", "Het profiel van ${car.name} met het geleerde laadverlies wordt gewist, ook op het RESS-dashboard.", onDismiss = { remove = false }) {
         store.run("slimAutoWeg", { e -> if (e == null) onDismiss() else { error = e; store.clearError() } }) { put("auto", car.id) }
     }
+}
+
+private fun km(v: Double) = String.format(java.util.Locale("nl", "NL"), "%,d km", Math.round(v))
+private fun readAt(ms: Long) = "${dayLabel(ms).lowercase()} om ${hm(ms)}"
+
+/** Laatste meting uit de auto; tikken toont alle gelezen waarden. */
+@Composable
+private fun CarDataRow(name: String, c: CarLink) {
+    var open by remember { mutableStateOf(false) }
+    val at = c.at ?: return
+    Row(
+        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(VC.Bg).clickable { open = true }.padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Gegevens uit de auto", style = ts(14.sp, 18.sp))
+            Text(listOfNotNull(c.soc?.let { "$it%" }, c.km?.let { km(it) }, "gemeten ${readAt(at)}").joinToString(" · "), style = ts(11.sp, 14.sp, color = VC.Muted))
+        }
+        Text("›", style = ts(20.sp, 22.sp, color = VC.Muted))
+    }
+    if (open) SmartDialog("Gegevens uit de auto", { open = false }) {
+        Text("$name · gelezen ${readAt(c.valuesAt ?: at)}", style = ts(12.sp, 16.sp, color = VC.Muted))
+        c.values.forEach { (group, rows) ->
+            Text(group, style = ts(12.sp, 16.sp, FontWeight.SemiBold, VC.Blue), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            rows.forEach { (l, v) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text(l, Modifier.weight(1f), style = ts(14.sp, 18.sp, color = VC.Muted))
+                    Text(v, style = ts(14.sp, 18.sp, FontWeight.SemiBold), textAlign = TextAlign.End, modifier = Modifier.padding(start = 10.dp))
+                }
+            }
+        }
+        Text("Een waarde die je auto niet doorgeeft, staat er niet bij.", style = ts(12.sp, 16.sp, color = VC.Muted), modifier = Modifier.padding(top = 10.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) { GreyLink("Sluiten", true, VC.Blue) { open = false } }
+    }
+}
+
+/** Dongle koppelen, type auto en wat RESS met de meting doet. Elke keuze geldt meteen, los van Opslaan. */
+@Composable
+private fun DongleBlock(store: SmartStore, car: SmartCar, link: CarLink, obd: CarObd, busy: String?, onError: (String?) -> Unit) {
+    val free = busy == null
+    var types by remember { mutableStateOf(false) }
+    /** Dongle die in een andere auto zit dan in dit profiel: eerst vragen. */
+    var other by remember { mutableStateOf<String?>(null) }
+    var away by remember { mutableStateOf(false) }
+    fun order(action: String, fill: org.json.JSONObject.() -> Unit) { onError(null); store.run(action, { e -> if (e != null) { onError(e); store.clearError() } }) { put("auto", car.id); fill() } }
+    fun couple(dongle: String, anyway: Boolean) {
+        onError(null)
+        store.runCode("dongleKoppel", { e, code -> if (e != null) { store.clearError(); if (code == "vin" && !anyway) other = dongle else onError(e) } }) { put("auto", car.id).put("dongle", dongle); if (anyway) put("toch", true) }
+    }
+    Text("Accustand uit de auto (OBD2)", style = ts(14.sp, 18.sp, FontWeight.SemiBold), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+    if (link.again) Text("De lezer heeft een nieuwe sleutel. Koppel de dongle opnieuw.", style = ts(12.sp, 16.sp, color = VC.Sun), modifier = Modifier.padding(bottom = 6.dp))
+    if (link.linked) DongleRow("Dongle gekoppeld", link.at?.let { "laatste meting ${readAt(it)}" } ?: "nog geen meting", "Ontkoppelen", free) { away = true }
+    else {
+        if (obd.found.isEmpty()) Text("Nog geen nieuwe dongle gemeld. Steek hem in de auto en zet de auto aan.", style = ts(12.sp, 16.sp, color = VC.Muted))
+        obd.found.forEach { d -> DongleRow("Nieuwe dongle", listOfNotNull(d.soc?.let { "$it%" }, d.km?.let { km(it) }, readAt(d.at)).joinToString(" · "), "Koppelen", free) { couple(d.id, false) } }
+    }
+    if (obd.types.isNotEmpty()) {
+        Row(
+            Modifier.padding(top = 8.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Line, RoundedCornerShape(10.dp)).clickable(enabled = free) { types = !types }.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Type auto", style = ts(13.sp, 17.sp, color = VC.Muted), modifier = Modifier.padding(end = 10.dp))
+            Text(obd.types.firstOrNull { it.first == link.type }?.second ?: "niet gekozen", Modifier.weight(1f), style = ts(14.sp, 18.sp, FontWeight.SemiBold), maxLines = 1)
+            Text(if (types) "▴" else "▾", style = ts(13.sp, 16.sp, color = VC.Muted))
+        }
+        if (types) Column(Modifier.padding(top = 4.dp).fillMaxWidth().background(VC.Bg, RoundedCornerShape(10.dp))) {
+            (listOf(null to "Niet gekozen") + obd.types).forEach { (id, name) ->
+                Text(name, style = ts(14.sp, 18.sp, if (id == link.type) FontWeight.Bold else FontWeight.Normal, if (id == link.type) VC.Sun else VC.Text),
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = free) { types = false; if (id != link.type) order("autoType") { put("type", id ?: org.json.JSONObject.NULL) } }.padding(horizontal = 12.dp, vertical = 11.dp))
+            }
+        }
+    }
+    DongleSwitch("Accustand volgen tijdens het laden", "RESS stopt dan op het gemeten percentage", link.follow, free) { order("autoVolgen") { put("volgen", it) } }
+    DongleSwitch("Laadverlies bijstellen met de meting", "zonder meting vraagt RESS het na het laden", link.learn, free) { order("autoVolgen") { put("leren", it) } }
+    other?.let { d ->
+        ConfirmDialog("Andere auto?", "Deze dongle zit in een andere auto dan in het profiel van ${car.name}. Toch koppelen?", onDismiss = { other = null }) { couple(d, true) }
+    }
+    if (away) ConfirmDialog("Dongle ontkoppelen?", "De metingen van ${car.name} worden gewist. Je vult Accu bij aanvang dan weer zelf in.", onDismiss = { away = false }) { order("dongleLos") {} }
+}
+
+@Composable
+private fun DongleRow(title: String, sub: String, knob: String, enabled: Boolean, onClick: () -> Unit) = Row(
+    Modifier.padding(bottom = 4.dp).fillMaxWidth().background(VC.Bg, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(title, style = ts(14.sp, 18.sp)); Text(sub, style = ts(11.sp, 14.sp, color = VC.Muted)) }
+    OrangeButton(knob, null, enabled, onClick)
+}
+
+@Composable
+private fun DongleSwitch(title: String, sub: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f).padding(end = 8.dp)) { Text(title, style = ts(14.sp, 18.sp)); Text(sub, style = ts(11.sp, 15.sp, color = VC.Muted)) }
+    androidx.compose.material3.Switch(on, onChange, enabled = enabled, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = VC.Blue))
 }

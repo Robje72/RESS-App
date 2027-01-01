@@ -85,6 +85,12 @@ class VictronApp : Application() {
         sessions = SessionManager(repo)
         snapshots = SnapshotStore(this)
         connection = ConnectionManager(scope, repo, snapshots, ::mobileNetwork)
+        // Wifi, mobiel of VPN erbij of eraf: van VRM meteen terug naar de Cerbo zelf als dat kan
+        runCatching {
+            getSystemService(android.net.ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) { connection.onNetwork() }
+            })
+        }
         stats = VrmStats(scope, repo, getSharedPreferences("statistieken", MODE_PRIVATE), { ress }) {
             when (connection.state.value) {
                 is com.victronapp.victron.ConnState.Connected -> connection.mqtt.isLocal

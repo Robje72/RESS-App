@@ -35,6 +35,8 @@ class RessTransfer(private val ress: RessStore) {
         /** Wat er wijzigt als het account meegaat (vanaf RESS build 72); null = een oudere RESS, die meldt dat niet. */
         val accountRows: List<Change>?,
         val ress: List<Change>, val app: AppConfig?, val typedPin: String?,
+        /** Er zit een deel van de app in het bestand, ook als het niet te lezen is. */
+        val hasApp: Boolean = app != null,
     )
 
     class Applied(val count: Int, val account: String?, /** Tijd op de Cerbo; null = niet gemeld. */ val at: Long? = null)
@@ -46,7 +48,7 @@ class RessTransfer(private val ress: RessStore) {
         val bytes = withContext(Dispatchers.Default) {
             file.put(ConfigTransfer.FIELD, ConfigTransfer.seal(config, admin.second)).toString().toByteArray(Charsets.UTF_8)
         }
-        return Result.Ok(Export(r.body.optString("naam").ifBlank { "ress-instellingen.json" }, bytes))
+        return Result.Ok(Export(r.body.optString("naam").ifBlank { fallbackName() }, bytes))
     }
 
     /** Is dit een exportbestand van RESS (van de app of van het dashboard)? null = nee. */
@@ -79,7 +81,7 @@ class RessTransfer(private val ress: RessStore) {
             accountExists = b.optJSONObject("account")?.optBoolean("bestaat") == true,
             accountRows = b.optJSONObject("account")?.optJSONArray("regels")?.let { changes(it) },
             ress = b.optJSONArray("regels")?.let { changes(it) }.orEmpty(),
-            app = app, typedPin = filePin,
+            app = app, typedPin = filePin, hasApp = part != null,
         ))
     }
 
@@ -189,6 +191,9 @@ class RessTransfer(private val ress: RessStore) {
     }
 
     private fun changes(rows: JSONArray) = (0 until rows.length()).mapNotNull { i -> rows.optJSONObject(i)?.let { Change(it.str("l"), it.str("nu"), it.str("w")) } }
+
+    /** Alleen als RESS geen naam meegeeft. */
+    private fun fallbackName() = "RESS-Backup_" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm")) + ".json"
 
     companion object {
         const val CMD = "robosoft/ress/installatie/cmd"

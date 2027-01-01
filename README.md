@@ -14,7 +14,7 @@ Android app for a Victron installation with a Cerbo GX, home battery and EV Char
 
 | Build | Changes |
 | --- | --- |
-| 91 | **Widgets**: the EV charger widget now belongs by itself to the first person who logs in and may operate, also to an administrator and after restoring a backup. If it does not belong to anyone yet, it says *Geen account* (no account). The figures on both widgets are always refreshed every quarter of an hour. |
+| 91 | **External devices** (administrator only): link devices of your own, for example at a heat pump, and see what they measure. **Battery level of the car**: with an OBD2 dongle *Accu bij aanvang* (battery at start) fills itself in, and *Gegevens uit de auto* (data from the car) shows the rest. **Solar bonus**: a maximum per year, with how much already counts at *Status*. **SD card**: the oldest month and when the card is almost full. These four need RESS build 78. **Connection**: when wifi or VPN comes back, the app switches from VRM by itself, and a message says what you can do. **Backup**: you always choose where it goes. **Widgets**: the EV charger widget now belongs by itself to the first person who logs in and may operate, also to an administrator and after restoring a backup. If it does not belong to anyone yet, it says *Geen account* (no account). The figures on both widgets are always refreshed every quarter of an hour. |
 | 90 | Pre-release 1.0.0. Ready for RESS build 78. **Name**: app and dashboard are called *RESS* everywhere, and the app shows its version name with the build number, and that of RESS too. **Formulas**: for selling, the suggestion for 2027 uses the bare market price, as Zonneplan pays it to private customers; your own formulas stay as they are. **Statistics**: *Gisteren* (yesterday) shows the last battery level of the day. **Smart charging**: after a lost connection, choices you did not start are reset sooner. The app fetches less data, which helps when you are away from home. |
 | 89 | Ready for RESS build 77. **Statistics**: below the energy chart you see the total of each part, for *Morgen* (tomorrow) the forecast, and the level of the battery. **Battery health**: the inverter efficiency per month, for charging, discharging and both together. **RESS settings**: three fields that RESS no longer uses are gone. The battery capacity is 1 to 1000 kWh; if it is 0, *Planning* shows why there is no plan. Swiping first goes along the buttons, from *Gisteren* (yesterday) to *History*, and only then to another page. **Demo**: updated with the new parts. |
 
@@ -163,7 +163,7 @@ The middle tab is called **DESS** (green, Victron is in control through VRM) or 
 - **Start laden** (start charging) and **Stop laden** (stop), with the charging current per ampere.
 - **Start/stop** and **Stop**: a timer with start and end time. It can run on the Cerbo, so your phone does not need to be on. From RESS build 73 this is part of RESS itself; only with an older RESS do you need the separate flow in the folder `nodered`.
 - **Laadvoorstel** (charging proposal): enter the kWh and pick one of the cheapest periods. You can drag the charging block in the price chart.
-- **Slim laden** (smart charging): choose the car, enter how full it is and when it must be ready. RESS charges in the cheapest quarter-hours. It is the same plan as on the dashboard. The car charges without breaks; at 6 A in the most expensive quarter-hours.
+- **Slim laden** (smart charging): choose the car, enter how full it is and when it must be ready. RESS charges in the cheapest quarter-hours. It is the same plan as on the dashboard. The car charges without breaks; at 6 A in the most expensive quarter-hours. With an OBD2 dongle in the car and a reader near the charger, the battery level comes from the car by itself (from RESS build 78).
 - **Finished or stopped early**: below the status you see why charging stopped or still continues. Afterwards the mode goes to *Uit* (off) by itself.
 - **Costs** per quarter-hour and in total.
 
@@ -171,17 +171,17 @@ The middle tab is called **DESS** (green, Victron is in control through VRM) or 
 
 <img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS controls"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analysis">
 
-- **Status**: what RESS is doing, why and what comes next, with one line per device.
+- **Status**: what RESS is doing, why and what comes next, with one line per device. Also how much solar bonus already counts this year, if there is a maximum.
 - **Bediening** (controls): Dynamic ESS and solar bonus on or off, and manual charging, discharging or waiting with a countdown clock.
 - **Planning**: the prices of two days with the blocks, the battery and the cycles. The charging of the car is pink.
 - **Analyse** (analysis): the checks by RESS, the discharge plan and the last 25 messages.
-- **Instellingen** (gear, administrator only): the same fields as on the dashboard. After *Opslaan* (save) the app reports whether RESS has stored the values. This is also where you find formulas with a start date, correcting amounts, the weekly full charge and the log.
+- **Instellingen** (gear, administrator only): the same fields as on the dashboard. After *Opslaan* (save) the app reports whether RESS has stored the values. This is also where you find formulas with a start date, correcting amounts, the weekly full charge, a maximum for the solar bonus, external devices and the log.
 
 Controlling works with *Lokaal* and *VPN*. Through *VRM* you see the last known data.
 
 ## 7. Settings
 
-<img src="app/src/main/assets/handleiding/beeld/set.png" width="300" alt="ESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="300" alt="RESS settings">
+<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="ESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="RESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="External devices">
 
 | Block | What you arrange there |
 | --- | --- |
@@ -191,14 +191,14 @@ Controlling works with *Lokaal* and *VPN*. Through *VRM* you see the last known 
 | App-opties (app options) | how long the app stays unlocked, confirmation on important buttons |
 | Dashboard-tegels and Widget | layout of the dashboard and the widgets |
 | Backup | making and restoring backups: on the Cerbo, a USB stick, SD card or this phone; interchangeable with the dashboard |
-| SD-kaart (SD card) | state of the card in the Cerbo, ejecting it and restoring missing history |
+| SD-kaart (SD card) | state of the card in the Cerbo, oldest month, when it is almost full, ejecting it and restoring missing history |
 | App resetten (reset app) | erasing everything on this phone |
 
 At the bottom you find **Handleiding** (manual), **Vergrendelen** (lock), **Afmelden** (log out) and the build of the app and of RESS. A user or guest only sees Profiel.
 
 ## 8. Connection
 
-The app tries *Lokaal* first, then *VPN* and then *VRM*. A VPN counts as a direct connection: everything works as it does at home.
+The app tries *Lokaal* first, then *VPN* and then *VRM*. A VPN counts as a direct connection: everything works as it does at home. When wifi or VPN comes back, the app switches from *VRM* by itself.
 
 - **Port**: 1883 by default, 8883 with TLS.
 - **Tailscale on the Cerbo** (not made by Victron, at your own risk):
@@ -224,7 +224,7 @@ The app uses the accounts on the Cerbo, the same as the dashboard. You can only 
 
 - What a role may do is fixed and the same as on the dashboard. The administrator gives someone another role under *Accounts*. In the app you find it behind the **?** on every page with controls, and as an overview in the manual under *Roles and rights*.
 - If RESS is switched off on the Cerbo, the app shows *RESS staat uit* (RESS is off) instead of old data. You cannot start charging then, but you can stop; the statistics continue.
-- Settings, accounts and learning sessions are for the administrator only. For a guest all buttons are grey; a tap explains why.
+- Settings, accounts, external devices and learning sessions are for the administrator only. For a guest all buttons are grey; a tap explains why.
 - The app locks after 5, 15 or 30 minutes without a touch. After that only the PIN is needed, and after 1 hour the Authenticator code as well.
 - You request a new account on the start screen of the dashboard; the administrator approves it.
 - **Pincode vergeten?** (forgotten PIN, from RESS build 76): restore it with your date of birth and your security question. If that fails, the app sends a message and an administrator gives you a temporary PIN, which works for 24 hours.
