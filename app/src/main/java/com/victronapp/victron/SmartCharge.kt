@@ -88,6 +88,36 @@ data class SmartNotice(val text: String, val color: Long?)
 /** Waarom de laadpaal doet wat hij doet, of waarom hij stopte ([id]: "klaar", "hulp", "laag", "aansluiting" of "doorladen"). */
 data class SmartReason(val id: String, val text: String, val color: Long?)
 
+/**
+ * Er staat geen net op de omvormers (vanaf RESS build 82). RESS houdt het laden van de auto dan tegen, wie het ook startte; het gaat vanzelf
+ * verder als het net terug is. Met toestemming laadt hij uit de accu tot [until].
+ */
+data class GridGone(
+    val title: String, val text: String, val color: Long?,
+    /** null = de auto laadt niet, "accu" = laadt uit de accu, "net" = het net is terug en hij laadt door tot hij vol is. */
+    val phase: String?,
+    /** Laadstroom in A per fase, 0 = wacht op het huis. */
+    val amps: Int,
+    val soc: Int?, val can: Boolean,
+    /** De accu is al ver leeg: waarschuwen dat de stroom in huis kan uitvallen. */
+    val low: Boolean,
+    val bottom: Int, val top: Int, val suggest: Int,
+    val capacity: Double?, val houseW: Double?, val phases: Int, val connected: Boolean,
+) {
+    private fun kwh(pct: Int) = maxOf(0, pct) / 100.0 * (capacity ?: 0.0) * 0.94
+    private val known get() = (capacity ?: 0.0) > 0 && houseW != null
+    private val house get() = maxOf(150.0, houseW ?: 0.0)
+
+    /** Hoeveel de auto ongeveer krijgt als de accu tot [to] mag; het huis gebruikt intussen ook. null = niet te zeggen. */
+    fun carKwh(to: Int): Int? = if (!known || soc == null) null else (maxOf(6, amps) * 230.0 * phases).let { car -> (kwh(soc - to) * car / (car + house)).roundToInt() }
+
+    /** Hoelang het huis daarna nog stroom heeft, tot de accu op 5% staat. */
+    fun houseLeft(to: Int): String? = if (!known) null else (kwh(to - 5) * 1000 / house).let { h -> if (h > 48) "meer dan 48 uur" else if (h < 1) "minder dan 1 uur" else "${h.roundToInt()} uur" }
+
+    /** Volgende keuze: per 5%, en per 1% als de accu al ver leeg is. */
+    fun step(from: Int, up: Boolean): Int { val s = if (low) 1 else 5; return ((if (up) from / s + 1 else (from + s - 1) / s - 1) * s).coerceIn(bottom, maxOf(bottom, top)) }
+}
+
 data class SmartPlan(
     val cars: List<SmartCar> = emptyList(),
     val chosen: String? = null,
@@ -152,6 +182,8 @@ data class SmartCharge(
     val reasons: List<SmartReason>? = null,
     /** De auto laadt na 100% door om de cellen te balanceren, hoogstens tot dit moment. */
     val extendUntil: Long? = null,
+    /** null = er is net, of RESS weet het niet (vóór build 82). */
+    val gridGone: GridGone? = null,
 ) {
     companion object {
         private fun JSONObject.text(k: String) = if (isNull(k)) "" else optString(k, "")
@@ -179,9 +211,21 @@ data class SmartCharge(
                 savesAtStart = o.has("concept"),
                 reasons = if (o.has("redenen")) o.optJSONArray("redenen").items { SmartReason(it.text("id"), it.text("tekst"), color(it.text("kleur"))) }.filter { it.text.isNotBlank() } else null,
                 extendUntil = o.optJSONObject("doorladen")?.num("tot")?.toLong(),
+                gridGone = o.optJSONObject("nood")?.let { gone(it) },
                 draft = o.optJSONObject("concept")?.let { SmartDraft(it.optInt("stand"), it.num("start")?.toLong()?.takeIf { t -> t > 0 }, it.optLong("stop")) }?.takeIf { it.mode in 1..2 && it.stop > 0 },
             )
         }.getOrNull()
+
+        private fun gone(n: JSONObject): GridGone {
+            fun i(k: String) = n.num(k)?.roundToInt()
+            val bottom = i("onder") ?: 20
+            return GridGone(
+                n.text("kop").ifBlank { "Geen netspanning op de omvormers" }, n.text("tekst"), color(n.text("kleur")), n.text("fase").ifBlank { null }, i("a") ?: 0, i("soc"),
+                // Zonder grenzen valt er niets te kiezen
+                n.optBoolean("kan", false) && i("onder") != null && i("top") != null, n.optBoolean("laag", false), bottom, i("top") ?: bottom, i("voor") ?: bottom,
+                n.num("cap"), n.num("huisW"), i("fasen") ?: 3, n.optBoolean("aangesloten", true),
+            )
+        }
 
         private fun plan(s: JSONObject) = SmartPlan(
             cars = s.optJSONArray("autos").items { SmartCar(it.text("id"), it.text("naam"), it.num("cap") ?: 0.0, it.num("verlies") ?: 10.0, it.text("label"), if (it.has("dongle")) link(it) else null) },
@@ -430,6 +474,9 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
     private var assist = false
     private var question = true
     private var until: Int? = null
+    /** In de demo kan het net uitvallen, om te laten zien wat er dan gebeurt. */
+    private var gridGone = false
+    private var emergency: Int? = null
     private val cars = mutableListOf(SmartCar("a1", "Gezinsauto", 60.0, 10.0, "", CarLink(true, false, TYPE, true, true, false, null, null, null, emptyList(), null)))
     /** Accu bij aanvang komt uit de auto, tot iemand hem zelf wijzigt. */
     private var measured = true
@@ -471,7 +518,9 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
             "stand" -> { if (started != null) return "Stop eerst de timer."; on = v == 3 }
             "standaard" -> if (started == null) { on = false; fill(); goal = 100; ready = "07:00"; choice = "10" }
             "start" -> { started = clock(); until = b.optInt("tochTot", 0).takeIf { it > 0 } }
-            "stopTimer", "stop" -> { if (started != null) { from = null; measured = false }; started = null; until = null; assist = false }
+            "demoNet" -> { gridGone = !gridGone; if (emergency != null || gridGone) charge(0); emergency = null }
+            "noodStart" -> { emergency = b.optInt("tot"); charge(NO_GRID_A) }
+            "stopTimer", "stop" -> { if (emergency != null) charge(0); emergency = null; if (started != null) { from = null; measured = false }; started = null; until = null; assist = false }
             "slimAanvang" -> { from = v as? Int; measured = false; from?.let { goal = if (it >= 75) 100 else maxOf(goal, it + 25) } }
             "slimDoel" -> goal = (v as Int)
             "slimKlaar" -> ready = v as String
@@ -500,6 +549,16 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
             else -> return "Onbekende opdracht."
         }
         return null
+    }
+
+    private fun charge(amps: Int) { Demo.write("evcharger/40/StartStop", if (amps > 0) 1 else 0); Demo.write("evcharger/40/SetCurrent", if (amps > 0) amps else 16) }
+
+    private fun gone(now: Long): GridGone? {
+        if (!gridGone) return null
+        val soc = DemoDay.socNow(now).roundToInt(); val top = soc - 1; val to = emergency
+        return GridGone(if (to != null) "De auto laadt uit de accu, tot $to%" else "Geen netspanning op de omvormers",
+            if (to != null) "Geen netspanning op de omvormers. Laadstroom $NO_GRID_A A, aangepast aan het verbruik van het huis." else "Het huis draait op de accu. De auto laadt niet en gaat vanzelf verder als het net terug is.",
+            0xFFFB8C00, if (to != null) "accu" else null, NO_GRID_A, soc, to == null && top >= 20, false, 20, top, if (soc >= 55) 50 else maxOf(20, (soc - 10) / 5 * 5), DemoDay.CAP, DemoDay.home(DemoDay.quarter(now)), 3, true)
     }
 
     fun data(): SmartCharge {
@@ -562,9 +621,9 @@ internal class SmartDemo(private val clock: () -> Long = System::currentTimeMill
             )
         }
         val run = started != null
-        return SmartCharge(now, on, run, canStart = on && !run && plan.summary != null, canStop = run,
-            canMode = (0..3).map { !run && (if (it == 3) !on else on) }, plan = plan, savesAtStart = true, reasons = emptyList())
+        return SmartCharge(now, on, run, canStart = on && !run && !gridGone && plan.summary != null, canStop = run,
+            canMode = (0..3).map { !run && (if (it == 3) !on else on) }, plan = plan, savesAtStart = true, reasons = emptyList(), gridGone = gone(now))
     }
 
-    private companion object { const val Q = 900_000L; const val MEASURED = 35; const val TYPE = "byd-dolphin-surf" }
+    private companion object { const val Q = 900_000L; const val MEASURED = 35; const val NO_GRID_A = 9; const val TYPE = "byd-dolphin-surf" }
 }

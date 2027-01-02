@@ -36,6 +36,9 @@ data class CerboRecord(
     fun toQuarter() = QuarterEnergy(start, gridIn, gridOut, ev ?: 0.0, solar, gridToBattery = gb, batteryToGrid = bg)
 }
 
+/** Wat er de laatste keer uit VRM is opgehaald (vanaf RESS build 82). [days] is vaak minder dan [chosen]: dagen met volledige eigen metingen slaat RESS over. */
+data class VrmFetch(val at: Long, val days: Int, val chosen: Int, val from: LocalDate?, val to: LocalDate?)
+
 data class CerboStats(
     /** Laatste publicatie (epoch-ms); 0 = nooit ontvangen. */
     val ts: Long = 0,
@@ -43,6 +46,8 @@ data class CerboStats(
     val vrmChosen: Boolean = false,
     val quarters: List<CerboRecord> = emptyList(),
     val days: Map<LocalDate, CerboRecord> = emptyMap(),
+    /** null = nog niet bekend. */
+    val vrmFetch: VrmFetch? = null,
 ) {
     fun fresh(now: Long) = kotlin.math.abs(now - ts) < FRESH_MS
 
@@ -89,15 +94,16 @@ data class CerboStats(
         /** null = onleesbaar bericht. */
         fun parse(quarters: String?, days: String?): CerboStats? = runCatching {
             val q = JSONObject(quarters ?: return null)
+            val d = days?.let { JSONObject(it) }
             CerboStats(
                 ts = q.getLong("ts"),
                 vrmChosen = q.optString("bron") == "vrm",
                 quarters = rows(q.optJSONArray("kwartieren")).map { record(it, 1, if (it.num(9) != null) 1 else 0) },
-                days = days?.let { JSONObject(it) }?.let { d ->
-                    rows(d.optJSONArray("dagen")).associate {
-                        Instant.ofEpochMilli(it.getLong(0)).atZone(zone).toLocalDate() to record(it, 3, it.getInt(2))
-                    }
-                }.orEmpty(),
+                days = rows(d?.optJSONArray("dagen")).associate { Instant.ofEpochMilli(it.getLong(0)).atZone(zone).toLocalDate() to record(it, 3, it.getInt(2)) },
+                vrmFetch = d?.optJSONObject("vrmLaatst")?.let { v ->
+                    fun day(k: String) = runCatching { LocalDate.parse(v.optString(k)) }.getOrNull()
+                    v.optLong("ts").takeIf { it > 0 }?.let { VrmFetch(it, v.optInt("dagen"), v.optInt("gekozen"), day("van"), day("tot")) }
+                },
             )
         }.getOrNull()
     }

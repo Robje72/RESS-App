@@ -30,6 +30,7 @@
 - **Bestandsnamen** (RoboSoftNL, 31 dec. 2026): elk bestand dat RoboSoftNL krijgt heet `RESS-App_Pre-release-1.0.0_build90_JJJJ-MM-DD_UUMM`, met zo nodig `_readme_NL` of `_handleiding_EN` erachter (taalcodes in hoofdletters). De tag blijft `build-N`.
 - **Pdf's bij elke build** (RoboSoftNL, 31 dec. 2026): deel na elke build de readme en de handleiding als pdf, in het Nederlands en het Engels. Maak ze met
   `python3 tools/pdf.py --build N --tijd JJJJ-MM-DD_UUMM --uit MAP` en zet ze in de projectbestanden, map `readme`.
+- **Updates bij elke build** (RoboSoftNL, 2 jan. 2027): geef RoboSoftNL na elke gebouwde build alle updates van die build in een kopieerbaar codeblok, zoals de gebruiker ze ziet.
 - **GitHub** (RoboSoftNL, 31 dec. 2026): alleen de nieuwste build staat als bestand op `main`. Oudere builds staan in de geschiedenis van `main`, niet in aparte branches. Wissen van branches of downloads alleen na toestemming van RoboSoftNL.
 - **Openbare repository**: alleen *RoboSoftNL* is als naam zichtbaar. Zet nooit een voor- of achternaam, e-mailadres, adres of echt netwerkadres in een bestand, commit, release of voorstel;
   gebruik als auteur van een commit alleen een noreply-adres. Voorbeelden zijn altijd verzonnen.
