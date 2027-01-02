@@ -122,7 +122,7 @@ internal fun CourseButton(app: VictronApp, warning: Boolean, onClick: () -> Unit
     ) {
         Column(Modifier.weight(1f)) {
             Text("Verloop", style = ts(15.sp, 20.sp, FontWeight.SemiBold))
-            Text("Gepland naast werkelijk, per kwartier", style = ts(12.sp, 16.sp, color = VC.Muted))
+            Text("Werkelijk naast gepland, per kwartier", style = ts(12.sp, 16.sp, color = VC.Muted))
         }
         if (warning) Mark(22.dp)
         Text("  ›", style = ts(20.sp, 22.sp, color = LinkBlue))
@@ -183,7 +183,7 @@ fun WarningNotice(app: VictronApp) {
     }
 }
 
-/** Gepland naast werkelijk van één dag. [refresh]: hoger = opnieuw ophalen. */
+/** Werkelijk naast gepland van één dag. [refresh]: hoger = opnieuw ophalen. */
 @Composable
 internal fun CourseScreen(app: VictronApp, day: LocalDate, refresh: Int) {
     BackHandler { app.courseDay = null }
@@ -241,8 +241,8 @@ private fun CourseDay(c: Course) {
         listOf("Laden" to c.charge, "Ontladen" to c.discharge, "Zon" to c.solar, "Verbruik" to c.home).forEach { (name, t) ->
             if (t.side != 0) Text("$name: ${t.count} van de laatste 7 dagen duidelijk ${if (t.side > 0) "hoger" else "lager"} dan gepland.", style = ts(13.sp, 18.sp, color = VC.Sun), modifier = note)
         }
-        Strip("Gepland", c) { it.planned?.mode }
         Strip("Werkelijk", c) { it.actual.mode }
+        Strip("Gepland", c) { it.planned?.mode }
         val start = Course.dayStart(c.date); val length = Course.quartersIn(c.date) * Course.QUARTER
         Row(Modifier.padding(start = 66.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             (0..4).forEach { Text(if (it == 4) "24:00" else hm(start + length * it / 4 / Course.QUARTER * Course.QUARTER), style = ts(11.sp, 14.sp, color = VC.Muted)) }

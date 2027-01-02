@@ -14,7 +14,7 @@ Android-app voor een Victron-installatie met Cerbo GX, thuisaccu en EV Charging 
 
 | Build | Wijzigingen |
 | --- | --- |
-| 92 | Klaar voor RESS build 82. **Verloop** bij *Planning*: per dag en per kwartier wat gepland was naast wat er echt gebeurde, met de reden als het anders ging. **Waarschuwing**: laadt of ontlaadt de accu niet zoals gepland, dan meldt de app dat op elke pagina en bij *Status* (beide vanaf RESS build 80). **Starttijd aanpassen vanaf** bij *Cyclusmarges*: zo verschuift de planning niet meer voor een paar tienden van een cent. Bij handmatig laden rekent de app met het vermogen dat de accu echt haalt (beide vanaf RESS build 81). **Node-RED herstarten** bij *Instellingen*, alleen voor een beheerder (vanaf RESS build 82). **Logboek**: kies een dag en tik op *Tonen* of *Opslaan*; de regels staan nu in een eigen venster. |
+| 92 | Klaar voor RESS build 82. **Verloop** bij *Planning*: per dag en per kwartier wat er echt gebeurde naast wat gepland was, met de reden als het anders ging. **Waarschuwing**: laadt of ontlaadt de accu niet zoals gepland, dan meldt de app dat op elke pagina en bij *Status* (beide vanaf RESS build 80). **Starttijd aanpassen vanaf** bij *Cyclusmarges*: zo verschuift de planning niet meer voor een paar tienden van een cent. Bij handmatig laden rekent de app met het vermogen dat de accu echt haalt (beide vanaf RESS build 81). **Node-RED herstarten** bij *Instellingen*, alleen voor een beheerder (vanaf RESS build 82). **Logboek**: kies een dag en tik op *Tonen* of *Opslaan*; de regels staan nu in een eigen venster. |
 | 91 | Klaar voor RESS build 79. **Externe apparaten** (alleen beheerder): eigen apparaten, zoals bij een warmtepomp, koppelen en zien wat ze meten. **Accustand van de auto**: met een OBD2-dongle vult *Accu bij aanvang* zichzelf in, en *Gegevens uit de auto* toont de rest. **Zonnebonus**: een maximum per jaar, met bij *Status* hoeveel er al meetelt. **SD-kaart**: de oudste maand en wanneer de kaart bijna vol is. Deze vier werken vanaf RESS build 78. **Verbinding**: komt wifi of VPN terug, dan stapt de app vanzelf over van VRM, en een melding zegt wat je kunt doen. **Backup**: je kiest altijd zelf waar hij komt. **Widgets**: de laadpaalwidget hoort nu vanzelf bij wie als eerste inlogt en mag bedienen, ook bij een beheerder en na het terugzetten van een backup. Hoort hij nog bij niemand, dan staat er *Geen account*. De cijfers op beide widgets worden altijd elk kwartier ververst. |
 | 90 | Pre-release 1.0.0. Klaar voor RESS build 78. **Naam**: app en dashboard heten overal *RESS*, en de app toont haar versienaam met het buildnummer, ook die van RESS. **Formules**: het voorstel voor 2027 rekent bij verkoop met de kale marktprijs, zoals Zonneplan die aan particulieren betaalt; je eigen formules blijven zoals ze zijn. **Statistieken**: bij *Gisteren* staat de laatste accustand van de dag. **Slim laden**: na een weggevallen verbinding gaan niet gestarte keuzes sneller terug. De app haalt minder gegevens op, dat scheelt onderweg. |
 
@@ -80,7 +80,7 @@ Achter de **?** staat korte uitleg in tekst; met een veeg zie je die van de ande
 | RESS build 76 of nieuwer | pincode vergeten, de tijdelijke pincode en Slim laden aan één stuk |
 | RESS build 77 of nieuwer | het buildnummer van RESS naast dat van de app |
 | RESS build 78 of nieuwer | de versienaam van RESS naast het buildnummer, externe apparaten, de accustand uit de auto, een maximum voor de zonnebonus en de oudste maand op de SD-kaart |
-| RESS build 80 of nieuwer | het verloop van een dag (gepland naast werkelijk) en de waarschuwing als de accu de planning niet volgt |
+| RESS build 80 of nieuwer | het verloop van een dag (werkelijk naast gepland) en de waarschuwing als de accu de planning niet volgt |
 | RESS build 81 of nieuwer | *Starttijd aanpassen vanaf*, en rekenen met het laadvermogen dat de accu echt haalt |
 | RESS build 82 of nieuwer | Node-RED herstarten vanuit de app |
 | Victron EV Charging Station | Laadpaal en Slim laden |
@@ -176,7 +176,7 @@ Het middelste tabblad heet **DESS** (groen, Victron stuurt via VRM) of **RESS** 
 
 - **Status**: wat RESS doet, waarom en wat er hierna komt, met een regel per apparaat. Ook hoeveel zonnebonus er dit jaar al meetelt, als er een maximum is. Volgt de accu de planning niet, dan staat dat bovenaan in een rood kader.
 - **Bediening**: Dynamic ESS en zonnebonus aan of uit, en handmatig laden, ontladen of wachten met een aftelklok.
-- **Planning**: de prijzen van twee dagen met de blokken, de accu en de cycli. Het laden van de auto is roze. Met **Verloop** zie je per dag en per kwartier wat gepland was naast wat er echt gebeurde.
+- **Planning**: de prijzen van twee dagen met de blokken, de accu en de cycli. Het laden van de auto is roze. Met **Verloop** zie je per dag en per kwartier wat er echt gebeurde naast wat gepland was.
 - **Analyse**: de controles van RESS, het ontlaadplan en de laatste 25 meldingen.
 - **Instellingen** (tandwiel, alleen beheerder): dezelfde velden als op het dashboard. Na *Opslaan* meldt de app of RESS de waarden heeft bewaard. Hier staan ook formules met een ingangsdatum, bedragen herstellen, wekelijks vol laden, een maximum voor de zonnebonus, externe apparaten en het logboek.
 

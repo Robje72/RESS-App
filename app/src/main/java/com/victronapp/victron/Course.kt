@@ -30,7 +30,7 @@ sealed interface CourseLine {
     data class One(val quarter: CourseQuarter) : CourseLine
 }
 
-/** Een dag gepland naast werkelijk (vanaf RESS build 80); alleen voorbije kwartieren. */
+/** Een dag werkelijk naast gepland (vanaf RESS build 80); alleen voorbije kwartieren. */
 data class Course(
     val date: LocalDate, val quarters: List<CourseQuarter>, /** Aantal kwartieren met een planning. */ val plannedCount: Int,
     val charge: CourseTotal, val discharge: CourseTotal, val solar: CourseTotal, val home: CourseTotal,

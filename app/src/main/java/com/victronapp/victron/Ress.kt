@@ -407,7 +407,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
     /** Dagen terugkijken in Statistieken. */
     val history = HistoryStore(this)
 
-    /** Een dag gepland naast werkelijk. */
+    /** Een dag werkelijk naast gepland. */
     val course = CourseStore(this)
 
     /**
