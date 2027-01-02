@@ -1,17 +1,17 @@
-name: Build APK
+name: Testversie bouwen
 
-on:
-  push:
-    branches: [ main ]
-    paths-ignore: [ '**.md' ]
-  workflow_dispatch:
+# Alleen na "Bouw N" van RoboSoftNL, met de hand te starten op de voorbereidingsbranch. Maakt een ondertekende testversie als concept bij de releases:
+# die download is niet openbaar. Openbaar zetten gaat met openbaar.yml, pas na "Openbaar N".
+on: workflow_dispatch
+
+concurrency: testversie
 
 permissions:
   contents: write
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
         run: |
           n=$(sed -nE 's/.*<!--build-->([0-9]+)<!--\/build-->.*/\1/p' README.md | head -1)
           test -n "$n" || { echo "Geen buildnummer in README.md"; exit 1; }
-          if gh release view "build-$n" >/dev/null 2>&1; then echo "Build $n is al uitgebracht. Verhoog eerst het buildnummer."; exit 1; fi
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/build-$n" >/dev/null 2>&1; then echo "Build $n is al openbaar. Verhoog eerst het buildnummer."; exit 1; fi
           echo "BUILD_NUMBER=$n" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
@@ -55,9 +55,12 @@ jobs:
           git archive --format=zip --prefix="$NAAM/" -o "${NAAM}_broncode.zip" HEAD
           echo "VERSIE=$VERSIE" >> "$GITHUB_ENV"
           echo "NAAM=$NAAM" >> "$GITHUB_ENV"
-      - name: Uitbrengen
+      - name: Testversie klaarzetten (concept, niet openbaar)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-$BUILD_NUMBER" "$NAAM.apk" "${NAAM}_broncode.zip" --target "$GITHUB_SHA" \
+          # Een eerdere testversie van dezelfde build vervalt; een openbare release wordt hier nooit gewijzigd
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"build-$BUILD_NUMBER\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "build-$BUILD_NUMBER" "$NAAM.apk" "${NAAM}_broncode.zip" --draft --target "$GITHUB_SHA" \
             --title "RESS-app $VERSIE · Build $BUILD_NUMBER" --notes "Download de APK hieronder en installeer hem op je telefoon."

@@ -1,0 +1,19 @@
+name: Openbaar zetten
+
+# Een push naar main, alleen na "Openbaar N" van RoboSoftNL. Zet de geteste versie openbaar, precies het bestand dat getest is. Er wordt niets gebouwd.
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  openbaar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Geteste versie openbaar zetten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/openbaar.sh

@@ -253,7 +253,8 @@ The app uses the accounts on the Cerbo, the same as the dashboard. You can only 
 
 Kotlin, Jetpack Compose, HiveMQ MQTT, Glance (widgets) and WorkManager.
 
-- Every push to `main` builds an APK and a release `build-N` through GitHub Actions. Changing only `.md` files does not start a build.
+- The workflow *Testversie bouwen* (build a test version) is started by hand on a branch. It makes a signed APK as a draft release, so it is not public yet.
+- A push to `main` builds nothing, but makes the tested version of the same commit public as release `build-N`.
 - The workflow *Oude downloads wissen* (delete old downloads) keeps only the latest 10 builds under the releases. It never runs by itself; you start it by hand.
 - The APK is signed with a private key, so that an update installs over the previous version. That key is not in the repository but in the protected *Actions secrets* `RELEASE_KEYSTORE_BASE64` and `RELEASE_KEYSTORE_PASSWORD`. If you build the app yourself, you sign it with your own key.
 - [docs/ress-mqtt.md](docs/ress-mqtt.md) describes the MQTT messages between the app and RESS (in Dutch).

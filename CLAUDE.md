@@ -1,8 +1,10 @@
 # Afspraken voor deze repository
 
 - Communicatie met RoboSoftNL in het Nederlands.
-- Elke push naar `main` bouwt en publiceert een release. Push dus nooit naar `main` voordat RoboSoftNL daar uitdrukkelijk opdracht voor geeft
-  ("Bouw N"). Voorbereiden op een branch en mockups mogen wel.
+- **Eerst testen, dan pas openbaar** (RoboSoftNL, 2 jan. 2027). Twee aparte opdrachten, elk alleen door RoboSoftNL zelf:
+  - "Bouw N": start de workflow *Testversie bouwen* op de voorbereidingsbranch. Dat maakt een concept bij de releases, niet openbaar. RoboSoftNL krijgt de apk als bestand en test hem over de huidige versie heen. Is er iets mis, dan een nieuwe testversie.
+  - "Openbaar N": push precies de geteste commit naar `main`. Alleen dan komt die versie openbaar. "Bouw N" is nooit toestemming om openbaar te zetten; een testversie nooit delen via een openbare plek.
+  - Voorbereiden op een branch en mockups mogen zonder opdracht. Alles wat in deze repository op een branch staat, is wel voor iedereen te lezen.
 - **Bij elke app-update** werk je in dezelfde commit bij, in alle vijf talen (nl, en, de, fr, es):
   - de readme's: `README.md` (Engels), `README.nl.md`, `README.de.md`, `README.fr.md` en `README.es.md`. Zet het buildnummer met
     `python3 tools/documentatie.py --build N`, werk *Laatste wijzigingen* bij (de laatste drie builds) en pas de hoofdstukken aan die veranderen.
