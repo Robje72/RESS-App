@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.victronapp.VictronApp
 import com.victronapp.ui.theme.VC
 import com.victronapp.victron.LogDay
@@ -45,6 +50,7 @@ import com.victronapp.victron.RessLink
 import com.victronapp.victron.RessTransfer
 import com.victronapp.victron.SdCard
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -200,29 +206,28 @@ fun LogbookBlock(app: VictronApp, card: SdCard) = Column(verticalArrangement = A
     var days by remember { mutableStateOf<List<LogDay>?>(null) }
     var at by remember { mutableIntStateOf(0) }
     var lines by remember { mutableStateOf<List<LogLine>?>(null) }
-    var filter by remember { mutableIntStateOf(0) }
-    var max by remember { mutableIntStateOf(60) }
+    var open by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var busy by remember { mutableStateOf(false) }
     var file by remember { mutableStateOf<ByteArray?>(null) }
+    var job by remember { mutableStateOf<Job?>(null) }
     fun no(f: RessTransfer.Failure) { if (f.why == RessTransfer.Why.ADMIN_PIN) gate.rejected(); note = (f.text ?: "Onjuiste pincode") to false }
 
     fun load() {
         val by = gate.by() ?: return
         busy = true; note = null
         scope.launch {
-            when (val r = transfer.logDays(by)) { is RessTransfer.Result.Ok -> { days = r.value; at = 0 }; is RessTransfer.Result.No -> no(r.failure) }
+            when (val r = transfer.logDays(by)) { is RessTransfer.Result.Ok -> { val was = days?.getOrNull(at); days = r.value; at = r.value.indexOfFirst { it.day == was?.day }.coerceAtLeast(0) }; is RessTransfer.Result.No -> no(r.failure) }
             busy = false
         }
     }
     val live = app.ress.link(System.currentTimeMillis()) == RessLink.LIVE
     LaunchedEffect(live) { if (live && days == null && !gate.ask) load() }
     val day = days?.getOrNull(at)
-    LaunchedEffect(day) {
-        val d = day ?: return@LaunchedEffect
-        lines = null; max = 60; note = null
-        val by = gate.by() ?: return@LaunchedEffect
-        when (val r = transfer.logDay(by, d.day)) { is RessTransfer.Result.Ok -> lines = r.value; is RessTransfer.Result.No -> { lines = emptyList(); no(r.failure) } }
+    fun show() {
+        val d = day ?: return; val by = gate.by() ?: return
+        lines = null; note = null; open = true
+        job = scope.launch { when (val r = transfer.logDay(by, d.day)) { is RessTransfer.Result.Ok -> lines = r.value; is RessTransfer.Result.No -> { open = false; no(r.failure) } } }
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-ndjson")) { uri ->
         val b = file ?: return@rememberLauncherForActivityResult
@@ -233,63 +238,87 @@ fun LogbookBlock(app: VictronApp, card: SdCard) = Column(verticalArrangement = A
         }
     }
 
-    if (days == null) {
+    // Eerst de pincode; de datum en de knoppen komen daarna
+    if (days == null || gate.ask) {
         if (!live) { Text("Het logboek bekijken kan thuis via wifi of via VPN.", style = ts(13.sp, 18.sp, color = VC.Muted)); return@Column }
         gate.label?.let {
             PinField(gate.pin, { p -> gate.pin = p; note = null }, label = it)
-            PillButton(if (busy) "Laden…" else "Logboek tonen", enabled = !busy && gate.pin.length in 4..8, onClick = { load() })
+            PillButton(if (busy) "Laden…" else "Doorgaan", enabled = !busy && gate.pin.length in 4..8, onClick = { load() })
         } ?: if (busy) Text("Laden…", style = ts(13.sp, 18.sp, color = VC.Muted)) else TextButton({ load() }) { Text("Opnieuw proberen") }
         note?.let { (t, _) -> Text(t, style = ts(13.sp, 18.sp, color = VC.Red)) }
         return@Column
     }
     if (day == null) { Text("Er is nog geen logboek. RESS schrijft elk kwartier.", style = ts(13.sp, 18.sp, color = VC.Muted)); return@Column }
 
+    val title = day.day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", sNl)).replaceFirstChar { it.uppercase() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         @Composable fun Arrow(t: String, on: Boolean, go: () -> Unit) = Box(Modifier.width(44.dp).height(40.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = on, onClick = go), contentAlignment = Alignment.Center) {
             Text(t, style = ts(24.sp, 28.sp, color = if (on) VC.Blue else VC.Muted.copy(alpha = 0.4f)))
         }
-        Arrow("‹", at < days!!.size - 1) { at++ }
-        Text(day.day.format(DateTimeFormatter.ofPattern("EEEE d MMMM", sNl)).replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = ts(15.sp, 19.sp, FontWeight.SemiBold), textAlign = TextAlign.Center)
-        Arrow("›", at > 0) { at-- }
+        Arrow("‹", at < days!!.size - 1) { at++; note = null }
+        Text(title, Modifier.weight(1f), style = ts(15.sp, 19.sp, FontWeight.SemiBold), textAlign = TextAlign.Center)
+        Arrow("›", at > 0) { at--; note = null }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        LogLine.FILTERS.forEachIndexed { i, (name, _) ->
-            Box(Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (i == filter) VC.Blue else VC.Chip).clickable { filter = i; max = 60 }.padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
-                Text(name, style = ts(12.sp, 16.sp, FontWeight.SemiBold, if (i == filter) VC.Bg else VC.Text))
-            }
-        }
-    }
-    val all = lines
-    val list = remember(all, filter) { all?.filter { LogLine.shows(filter, it) } }
-    when {
-        list == null -> Text("Laden…", style = ts(13.sp, 18.sp, color = VC.Muted))
-        list.isEmpty() && note?.second != false -> Text("Hiervan is er deze dag niets.", style = ts(13.sp, 18.sp, color = VC.Muted))
-        else -> list.take(max).forEach { l ->
-            HorizontalDivider(color = VC.Border)
-            Row(Modifier.fillMaxWidth()) {
-                Text(hm(l.at), style = ts(13.sp, 18.sp, color = VC.Muted), modifier = Modifier.width(48.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(l.head, style = ts(14.sp, 18.sp, FontWeight.SemiBold, if (l.kind == "fout") VC.Red else if (l.odd) VC.Sun else VC.Text))
-                    if (l.text.isNotBlank()) Text(l.text, style = ts(12.sp, 16.sp, color = VC.Muted))
+    val ready = !busy && live
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ show() }, Modifier.weight(1f), enabled = ready) { Text("Tonen") }
+        OutlinedButton({
+            gate.by()?.let { by ->
+                busy = true; note = null
+                scope.launch {
+                    when (val r = transfer.logText(by, day.day, all = true)) {
+                        is RessTransfer.Result.Ok -> { file = r.value.toByteArray(Charsets.UTF_8); save.launch("ress-logboek_${day.day}.jsonl") }
+                        is RessTransfer.Result.No -> no(r.failure)
+                    }
+                    busy = false
                 }
             }
-        }
+        }, Modifier.weight(1f), enabled = ready) { Text(if (busy) "Ophalen…" else "Opslaan") }
     }
-    if (list != null && list.size > max) TextButton({ max += 200 }) { Text("Meer tonen") }
-    HorizontalDivider(color = VC.Border)
-    card.log?.from?.let { Text("Het logboek staat op de SD-kaart, vanaf ${day(it)} (${mbText(card.log.mb)}).", style = ts(12.sp, 16.sp, color = VC.Muted)) }
+    if (!live) Text("Het logboek bekijken kan thuis via wifi of via VPN.", style = ts(13.sp, 18.sp, color = VC.Muted))
     note?.let { (t, ok) -> Text(t, style = ts(13.sp, 18.sp, color = if (ok) VC.Green else VC.Red)) }
-    gate.label?.let { PinField(gate.pin, { p -> gate.pin = p }, label = it) }
-    PillButton(if (busy) "Ophalen…" else "Dag opslaan op de telefoon", enabled = !busy && live && (!gate.ask || gate.pin.length in 4..8), onClick = {
-        gate.by()?.let { by ->
-            busy = true; note = null
-            scope.launch {
-                when (val r = transfer.logText(by, day.day, all = true)) {
-                    is RessTransfer.Result.Ok -> { file = r.value.toByteArray(Charsets.UTF_8); save.launch("ress-logboek_${day.day}.jsonl") }
-                    is RessTransfer.Result.No -> no(r.failure)
+    card.log?.from?.let { Text("Het logboek staat op de SD-kaart, vanaf ${day(it)} (${mbText(card.log.mb)}).", style = ts(12.sp, 16.sp, color = VC.Muted)) }
+    if (open) LogbookDialog(title, lines) { job?.cancel(); open = false }
+}
+
+/** De regels van een dag. De keuze staat vast bovenaan, de lijst schuift eronder. [lines] null: wordt opgehaald. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LogbookDialog(title: String, lines: List<LogLine>?, onClose: () -> Unit) {
+    var filter by remember { mutableIntStateOf(0) }
+    val list = remember(lines, filter) { lines?.filter { LogLine.shows(filter, it) } }
+    val scroll = rememberLazyListState()
+    LaunchedEffect(filter) { scroll.scrollToItem(0) }
+    AlertDialog(
+        onDismissRequest = onClose, containerColor = VC.Card, properties = DialogProperties(usePlatformDefaultWidth = false), modifier = Modifier.padding(horizontal = 14.dp).fillMaxWidth().fillMaxHeight(0.88f),
+        confirmButton = { TextButton(onClose) { Text("Sluiten") } },
+        title = { Column { Text("Logboek"); Text(title, style = ts(14.sp, 19.sp, color = VC.Muted)) } },
+        text = {
+            Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    LogLine.FILTERS.forEachIndexed { i, (name, _) ->
+                        Box(Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (i == filter) VC.Blue else VC.Chip).clickable { filter = i }.padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+                            Text(name, style = ts(12.sp, 16.sp, FontWeight.SemiBold, if (i == filter) VC.Bg else VC.Text))
+                        }
+                    }
                 }
-                busy = false
+                when {
+                    list == null -> Text("Laden…", style = ts(13.sp, 18.sp, color = VC.Muted))
+                    list.isEmpty() -> Text("Hiervan is er deze dag niets.", style = ts(13.sp, 18.sp, color = VC.Muted))
+                    else -> LazyColumn(Modifier.weight(1f), scroll) {
+                        items(list) { l ->
+                            HorizontalDivider(color = VC.Border)
+                            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                Text(hm(l.at), style = ts(13.sp, 18.sp, color = VC.Muted), modifier = Modifier.width(48.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(l.head, style = ts(14.sp, 18.sp, FontWeight.SemiBold, if (l.kind == "fout") VC.Red else if (l.odd) VC.Sun else VC.Text))
+                                    if (l.text.isNotBlank()) Text(l.text, style = ts(12.sp, 16.sp, color = VC.Muted))
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        }
-    })
+        },
+    )
 }
