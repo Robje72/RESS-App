@@ -331,7 +331,7 @@ private val ENERGY = 320.dp
 /** Legenda met waarden, in twee kolommen en in dezelfde volgorde als het dashboard. [ev] null = geen laadpaal; [soc] null = alleen de naam. */
 private fun energyLegend(use: String, sun: String, charge: String, discharge: String, ev: String?, soc: String?) = listOfNotNull(
     Triple(VC.Purple, "Verbruik $use", false), Triple(VC.Red, "Accu laden $charge", false), Triple(VC.Green, "Accu ontladen $discharge", false),
-    ev?.let { Triple(VC.Yellow, "Laadpaal $it", false) }, Triple(VC.Sun, "Zon $sun", false), Triple(VC.Blue, listOfNotNull("Accu (SOC)", soc).joinToString(" "), true),
+    ev?.let { Triple(VC.Yellow, "Laadpaal $it", false) }, Triple(VC.Sun, "Zon $sun", false), Triple(VC.Blue, listOfNotNull("Accu (SoC)", soc).joinToString(" "), true),
 )
 
 private fun pct(v: Double) = String.format(nlLocale, "%.0f%%", v)
@@ -404,7 +404,7 @@ private fun MeasuredCharts(st: StatsState, ahead: List<ForecastHour>, forecast: 
                     else soc.takeIf { it.isNotEmpty() }?.let { "gem. ${pct(it.average())}" }
                 },
             ),
-            note = if (hourly) null else "Energie: totaal per dag · Accu (SOC): daggemiddelde", noteBox = true,
+            note = if (hourly) null else "Energie: totaal per dag · Accu (SoC): daggemiddelde", noteBox = true,
             nowLine = nowPos, modifier = Modifier.height(ENERGY), fill = true,
             line = line,
             dayLine = midnight?.let { ((it - start) / slotMs).toInt() to nextDay.orEmpty() },
@@ -635,7 +635,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHatch(color: Co
     }
 }
 
-/** Staafgrafiek: per tijdvak staven naast elkaar, SOC-lijn op de rechteras (0-100%). */
+/** Staafgrafiek: per tijdvak staven naast elkaar, SoC-lijn op de rechteras (0-100%). */
 @Composable
 fun BarChart(
     slots: List<ChartSlot>, yUnit: String, labels: Map<Int, String>, nowIdx: Int?, modifier: Modifier, nowLine: Float? = null,

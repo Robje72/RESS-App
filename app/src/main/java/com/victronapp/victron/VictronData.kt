@@ -131,7 +131,7 @@ class VictronState(private val v: Map<String, Any?>) {
             4 -> "Wacht op zon"
             5 -> "Wacht op RFID"
             6 -> "Wacht op start"
-            7 -> "Lage SOC"
+            7 -> "Lage SoC"
             8 -> "Aardfout"
             9 -> "Contacten vastgelast"
             10 -> "CP-kortsluiting"
