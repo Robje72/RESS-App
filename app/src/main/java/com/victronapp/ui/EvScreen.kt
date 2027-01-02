@@ -119,7 +119,8 @@ private fun EvPage(app: VictronApp, isAdmin: Boolean, confirmCritical: Boolean, 
         val smart = app.ress.smart.current(smartData, nowMs)
         val plan = smart?.plan
         val live = app.ress.link(nowMs) == com.victronapp.victron.RessLink.LIVE
-        if (live) plan?.question?.let { ControlLock { SmartQuestionCard(app.ress.smart, it, true) } }
+        val gridGone = smart?.gridGone
+        if (live && gridGone == null) plan?.question?.let { ControlLock { SmartQuestionCard(app.ress.smart, it, true) } }
         // Status: compact raster van 3 bij 2, modus boven de kolom Vermogen
         EvCard {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -160,6 +161,10 @@ private fun EvPage(app: VictronApp, isAdmin: Boolean, confirmCritical: Boolean, 
         smart?.reasons?.forEach { SmartNote(it.text, it.color?.let { c -> Color(c) } ?: VC.Sun) }
         if (smart != null && smart.reasons == null) stopped?.let { SmartNote(it, VC.Red) }
 
+        // Geen net op de omvormers (vanaf RESS build 82)
+        val smartBusy by app.ress.smart.busy.collectAsState()
+        gridGone?.let { GridGoneCard(app.ress.smart, it, live, smartBusy != null) }
+
         // Bediening en timer in één kaart
         TimerCard(app, s, ev, confirmCritical, send)
         if (smart != null && plan != null) {
@@ -173,6 +178,7 @@ private fun EvPage(app: VictronApp, isAdmin: Boolean, confirmCritical: Boolean, 
                 ControlLock { SmartInputCard(app.ress.smart, smart, plan, live, smart = false) { edited = System.currentTimeMillis() } }
             }
         }
+        if (app.repo.isDemo) androidx.compose.material3.TextButton({ app.ress.smart.run("demoNet") }, Modifier.fillMaxWidth()) { Text(if (gridGone == null) "Demo: stroomuitval nadoen" else "Demo: net weer aan") }
     }
 
 }

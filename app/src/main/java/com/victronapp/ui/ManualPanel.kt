@@ -352,15 +352,20 @@ private fun RoleTable(m: Manual, rights: List<RoleRights>) {
 private fun Pictures(images: List<ImageBitmap>, title: String) {
     var large by remember { mutableStateOf<Int?>(null) }
     if (images.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        images.forEachIndexed { i, image ->
-            if (large == null || large == i) Image(
-                image, title, contentScale = ContentScale.FillWidth,
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, VC.Border, RoundedCornerShape(12.dp)).clickable { large = if (large == i) null else i },
-            )
+    val shown = large?.let { listOf(it) } ?: images.indices.toList()
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        shown.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { i ->
+                    Image(
+                        images[i], title, contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, VC.Border, RoundedCornerShape(12.dp)).clickable { large = if (large == i) null else i },
+                    )
+                }
+                // Alleen in de rij: half zo breed als het scherm, zodat hij in beeld past
+                if (row.size == 1 && large == null) Spacer(Modifier.weight(1f))
+            }
         }
-        // Eén afbeelding: half zo breed als het scherm, zodat hij in beeld past
-        if (images.size == 1 && large == null) Spacer(Modifier.weight(1f))
     }
 }
 

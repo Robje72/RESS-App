@@ -279,6 +279,9 @@ object WidgetExecutor {
             // Slim laden: RESS bedient de laadpaal, dan schrijft de app er niet zelf naar
             if (off == null && (action == WidgetAction.EV_START || action == WidgetAction.EV_STOP)) {
                 val smart = mqtt.extra.value[com.victronapp.victron.SmartStore.TOPIC]?.let { com.victronapp.victron.SmartCharge.parse(it) } ?: app.ress.smart.current()
+                // Geen net op de omvormers: laden kan dan alleen uit de accu, en dat vraagt een keuze
+                if (action == WidgetAction.EV_START && smart?.gridGone != null) return "Er is geen net. Laden uit de accu kan op de laadpaalpagina."
+                if (action == WidgetAction.EV_STOP && smart?.gridGone?.phase != null) return "De auto laadt zonder net. Stop dat op de laadpaalpagina."
                 if (smart?.on == true) return "Slim laden staat aan. Bedien de laadpaal op de laadpaalpagina."
             }
             mqtt.write(command.first, command.second)

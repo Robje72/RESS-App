@@ -78,6 +78,13 @@ data class RessGaps(
     val battery: RessGap? = null,
 )
 
+/** Verbruik van de laatste uren tegenover normaal; zoveel telt mee in de planning (vanaf RESS build 83). */
+data class UsageNow(val percent: Int, val hours: Double) {
+    /** Kleine verschillen zijn niet het noemen waard, net als op het dashboard. */
+    val notable get() = Math.abs(percent - 100) >= 10
+    val text get() = "$percent% van normaal"
+}
+
 data class RessStatus(
     val heartbeat: Long = 0,
     /** Buildnummer van RESS op de Cerbo; null = deze RESS meldt het nog niet. */
@@ -97,6 +104,8 @@ data class RessStatus(
     val sunBonus: Boolean = false,
     val next: RessNext? = null,
     val manual: RessManual? = null,
+    /** null = staat uit, te weinig gemeten of een oudere RESS. */
+    val usageNow: UsageNow? = null,
     val defaultDuration: Int = 60,
     val warnings: Int = 0,
     val warningText: String = "",
@@ -288,6 +297,8 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
 
     /** Node-RED herstarten, alleen voor een beheerder. */
     val restart = RestartStore(this, scope)
+    /** Jouw opstelling en Snel instellen, alleen voor een beheerder. */
+    val setup = SetupStore(this)
     /** Node-RED sluit af of start: RESS antwoordt dan niet en de bewaarde berichten zijn oud. */
     val restarting: Boolean get() = restart.busy || _data.value.status.let { it?.nodeRed?.closing == true && System.currentTimeMillis() - it.heartbeat < RestartStore.SLOW_MS }
     private var lastDevices: String? = null
@@ -314,7 +325,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
             conn.mqtt.extra.collect { m ->
                 fun store(topics: List<String>) = topics.count { t ->
                     val v = m[t]
-                    (v != null && raw[t] != v).also { if (it) { raw[t] = v!!; prefs.edit().putString(t, v).apply() } }
+                    (v != null && raw[t] != v && !(t == SETTINGS && v == patchedFrom)).also { if (it) { raw[t] = v!!; prefs.edit().putString(t, v).apply() } }
                 } > 0
                 if (store(TOPICS)) rebuild()
                 if (store(STAT_TOPICS)) rebuildStats()
@@ -482,7 +493,21 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
 
     private fun rebuildSmart() = smart.load(raw[SmartStore.TOPIC], demo)
 
-    private fun rebuildStats() { if (demo) _stats.value = CerboStats() else CerboStats.parse(raw[CerboStats.QUARTERS], raw[CerboStats.DAYS])?.let { _stats.value = it } }
+    private fun demoFetch(): VrmFetch { val d = DemoDay.today(System.currentTimeMillis()); return VrmFetch(DemoDay.start(d.minusDays(5)) + 845 * 60_000L, 26, 30, d.minusDays(35), d.minusDays(6)) }
+
+    private fun rebuildStats() { if (demo) _stats.value = CerboStats(vrmFetch = demoFetch()) else CerboStats.parse(raw[CerboStats.QUARTERS], raw[CerboStats.DAYS])?.let { _stats.value = it } }
+
+    /** Het bericht waarop [patchSettings] een wijziging heeft gezet; zolang RESS niets nieuws stuurt, blijft die staan. */
+    @Volatile private var patchedFrom: String? = null
+
+    /** RESS stuurt de instellingen hooguit elke minuut: wat net bevestigd is, staat zo meteen goed in beeld. */
+    internal fun patchSettings(change: JSONObject.() -> Unit) {
+        if (demo) return
+        val text = raw[SETTINGS] ?: return
+        val new = runCatching { JSONObject(text).apply(change).toString() }.getOrNull() ?: return
+        patchedFrom = conn.mqtt.extra.value[SETTINGS] ?: text
+        raw[SETTINGS] = new; rebuild()
+    }
 
     private fun rebuild() {
         val src: Map<String, String> = if (demo) RessDemo.topics() else raw
@@ -550,6 +575,7 @@ class RessStore(context: Context, private val scope: CoroutineScope, private val
                 bonusMax = o.optJSONObject("zonnebonusMax")?.let { b -> b.dbl("max")?.takeIf { it > 0 }?.let { BonusMax(it, b.dbl("gebruikt"), (b.dbl("bereikt") ?: 0.0) > 0, b.str("tekst")) } },
                 reached = o.optJSONObject("laadvermogen")?.let { ReachedPower(it.dbl("dag"), it.dbl("nacht")) } ?: ReachedPower(),
                 nodeRed = if (!o.has("nodeRed")) null else o.optJSONObject("nodeRed").let { n -> NodeRed(n?.dbl("gestart")?.toLong()?.takeIf { it > 0 }, n?.optBoolean("herstart", false) == true) },
+                usageNow = o.optJSONObject("verbruikNu")?.let { u -> u.dbl("pct")?.let { UsageNow(Math.round(it).toInt(), u.dbl("uren") ?: 4.0) } },
                 reportsRecalc = o.has("installatie"),
                 gaps = o.optJSONObject("prijzen")?.let { p -> RessGaps(gap(p, "vandaag"), gap(p, "morgen"), gap(p, "zon"), gap(p, "accu")) },
             )
@@ -656,10 +682,18 @@ fun inverterChoices(settings: Map<String, Any?>): List<Pair<String, String>> {
         n("aantal")?.let { "Aantal omvormers" to it },
         n("hoofdA")?.let { "Netaansluiting" to (n("fasen") ?: "1") + " x $it A" },
         n("inA")?.let { "Zekering vóór elke omvormer" to "$it A" },
-        n("uitA")?.let { "Zekering ná elke omvormer" to "$it A" },
+        n("uitA")?.let { (if (Layout.known(settings)) "Zekering huis" else "Zekering ná elke omvormer") to "$it A" },
+        n("laadpaalA")?.let { "Zekering laadpaal" to "$it A" },
+        // Vanaf RESS build 82 zijn de accu's ook per stuk bekend
+        o.optJSONArray("accus").items().takeIf { it.size > 1 }?.let { l ->
+            val one = l.map { a -> SetupInput.plain(a.num("kwh") ?: 0.0) + " kWh, " + SetupInput.plain(a.num("a") ?: 0.0) + " A" }
+            "Accu's" to if (one.distinct().size == 1) "${l.size} x ${one[0]}" else one.joinToString("\n")
+        },
         n("kwh")?.let { "Accucapaciteit" to "$it kWh" },
         n("accuA")?.let { "Max stroom van de accu" to "$it A" },
-        "'s Nachts laadt een auto" to if (o.optBoolean("auto")) "Ja" else "Nee",
+        // Ziet de Cerbo de auto zelf, dan doet deze keuze niets
+        if (Layout.known(settings) && !Layout.needsCar(Layout.of(settings)?.place, Layout.of(settings)?.meter)) null
+        else "'s Nachts laadt een auto" to if (o.optBoolean("auto")) "Ja" else "Nee",
     )
 }
 

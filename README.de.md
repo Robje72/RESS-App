@@ -8,15 +8,15 @@ Android-App für eine Victron-Anlage mit Cerbo GX, Hausbatterie und EV Charging 
 
 *RESSS* im Logo steht für RoboSoftNL Energy Storage System Solution.
 
-> **Hinweis:** Diese README beschreibt Pre-release 1.0.0 · Build <!--build-->92<!--/build-->. Die Bildschirmfotos stammen aus der App selbst, mit Beispieldaten. Die Bildschirme der App sind auf Niederländisch; die Anleitung in der App gibt es in fünf Sprachen.
+> **Hinweis:** Diese README beschreibt Pre-release 1.0.0 · Build <!--build-->93<!--/build-->. Die Bildschirmfotos stammen aus der App selbst, mit Beispieldaten. Die Bildschirme der App sind auf Niederländisch; die Anleitung in der App gibt es in fünf Sprachen.
 
 ### Letzte Änderungen
 
 | Build | Änderungen |
 | --- | --- |
+| 93 | Bereit für RESS Build 82 und 83. **Laden ohne Netz**: Fällt der Strom aus dem Netz aus, lädt das Auto nicht und die App sagt, warum. Mit *Toch laden uit de accu* (trotzdem aus der Batterie laden) wählst du selbst, wie leer die Batterie werden darf. **Schnelleinrichtung** (*Snel instellen*) bei *Omvormers* (Wechselrichter): Wähle deine Wechselrichter, Sicherungen und Batterien, dann berechnet RESS die Leistungen. **Deine Anlage** (*Jouw opstelling*): sehen, wie Haus und Auto angeschlossen sind, und die Grenze je Phase und den Eingangsstrom ändern, immer mit einer Bestätigung. Das *Laadpaal max* (Maximum der Wallbox) kommt jetzt von RESS. **Externe Geräte**: selbst hinzufügen, ihre eigene Webseite öffnen, und oben das WLAN-Signal und die Batterie. **VRM**: wann der Verlauf zuletzt abgerufen wurde. **Minimum SoC** ist 5 bis einschließlich 100% (all das ab RESS Build 82). **Verbrauch der letzten Stunden mitrechnen** (*Verbruik van de laatste uren meewegen*): Die Planung achtet darauf, was dein Haus gerade verbraucht; bei *Status* steht *Verbruik nu* (Verbrauch jetzt), ab RESS Build 83. Anleitung und Readme haben Bilder der neuen Seiten. |
 | 92 | Bereit für RESS Build 82. **Verlauf** (*Verloop*) bei *Planning* (Planung): pro Tag und pro Viertelstunde, was wirklich geschah, neben dem, was geplant war, mit dem Grund, wenn es anders lief. **Warnung**: Lädt oder entlädt die Batterie nicht wie geplant, meldet die App das auf jeder Seite und bei *Status* (beides ab RESS Build 80). **Startzeit anpassen ab** (*Starttijd aanpassen vanaf*) bei *Cyclusmarges* (Zyklusmargen): Der Plan verschiebt sich nicht mehr für ein paar Zehntel Cent. Beim manuellen Laden rechnet die App mit der Leistung, die die Batterie wirklich erreicht (beides ab RESS Build 81). **Node-RED neu starten** bei *Instellingen* (Einstellungen), nur für einen Administrator (ab RESS Build 82). **Protokoll** (*Logboek*): Tag wählen und auf *Tonen* (anzeigen) oder *Opslaan* (speichern) tippen; die Einträge haben jetzt ein eigenes Fenster. |
 | 91 | Bereit für RESS Build 79. **Externe Geräte** (nur Administrator): eigene Geräte, zum Beispiel an einer Wärmepumpe, koppeln und sehen, was sie messen. **Akkustand des Autos**: Mit einem OBD2-Dongle füllt sich *Accu bij aanvang* (Batterie zu Beginn) von selbst aus, und *Gegevens uit de auto* (Daten aus dem Auto) zeigt den Rest. **Sonnenbonus**: ein Maximum pro Jahr, bei *Status* steht, wie viel schon zählt. **SD-Karte**: der älteste Monat und wann die Karte fast voll ist. Diese vier funktionieren ab RESS Build 78. **Verbindung**: Kommt WLAN oder VPN zurück, wechselt die App von selbst von VRM, und eine Meldung sagt, was du tun kannst. **Backup**: Du wählst immer selbst, wohin es kommt. **Widgets**: Das Wallbox-Widget gehört jetzt von selbst zu dem, der sich zuerst anmeldet und bedienen darf, auch zu einem Administrator und nach dem Zurücksetzen eines Backups. Gehört es noch niemandem, steht dort *Geen account* (kein Konto). Die Werte auf beiden Widgets werden immer jede Viertelstunde aktualisiert. |
-| 90 | Pre-release 1.0.0. Bereit für RESS Build 78. **Name**: App und Dashboard heißen überall *RESS*, und die App zeigt ihren Versionsnamen mit der Buildnummer, auch den von RESS. **Formeln**: Der Vorschlag für 2027 rechnet beim Verkauf mit dem reinen Marktpreis, wie Zonneplan ihn an Privatkunden zahlt; deine eigenen Formeln bleiben, wie sie sind. **Statistik**: Bei *Gisteren* (gestern) steht der letzte Batteriestand des Tages. **Intelligentes Laden**: Nach einer unterbrochenen Verbindung werden nicht gestartete Einstellungen schneller zurückgesetzt. Die App ruft weniger Daten ab, das hilft unterwegs. |
 
 Ältere Builds stehen in [docs/wijzigingen.md](docs/wijzigingen.md) (auf Niederländisch).
 
@@ -82,7 +82,8 @@ Hinter dem **?** steht eine kurze Erklärung in Text; mit einem Wisch siehst du 
 | RESS Build 78 oder neuer | der Versionsname von RESS neben der Buildnummer, externe Geräte, der Akkustand aus dem Auto, ein Maximum für den Sonnenbonus und der älteste Monat auf der SD-Karte |
 | RESS Build 80 oder neuer | der Verlauf eines Tages (tatsächlich neben geplant) und die Warnung, wenn die Batterie dem Plan nicht folgt |
 | RESS Build 81 oder neuer | *Starttijd aanpassen vanaf* (Startzeit anpassen ab), und Rechnen mit der Ladeleistung, die die Batterie wirklich erreicht |
-| RESS Build 82 oder neuer | Node-RED aus der App neu starten |
+| RESS Build 82 oder neuer | Node-RED aus der App neu starten, Laden ohne Netz, *Snel instellen* (Schnelleinrichtung), *Jouw opstelling* (deine Anlage) und externe Geräte selbst hinzufügen |
+| RESS Build 83 oder neuer | *Verbruik van de laatste uren meewegen* (Verbrauch der letzten Stunden mitrechnen) und den Eingangsstrom der Wechselrichter sehen und ändern |
 | Victron EV Charging Station | Wallbox und smart laden |
 | Ein VPN wie Tailscale | unterwegs bedienen |
 | VRM-Konto mit Access Token | unterwegs ohne VPN ansehen, und die Planung von DESS |
@@ -161,12 +162,13 @@ Der mittlere Tab heißt **DESS** (grün, Victron steuert über VRM) oder **RESS*
 
 ## 5. Wallbox
 
-<img src="app/src/main/assets/handleiding/beeld/ev.png" width="300" alt="Wallbox mit smartem Laden">
+<img src="app/src/main/assets/handleiding/beeld/ev.png" width="210" alt="Wallbox mit smartem Laden"> <img src="app/src/main/assets/handleiding/beeld/ev2.png" width="210" alt="Kein Netz: das Auto lädt nicht"> <img src="app/src/main/assets/handleiding/beeld/ev3.png" width="210" alt="Laden aus der Batterie">
 
 - **Start laden** (Laden starten) und **Stop laden** (stoppen), mit dem Ladestrom in Schritten von 1 A.
 - **Start/stop** und **Stop**: ein Timer mit Start- und Endzeit. Er kann auf dem Cerbo laufen, dann muss dein Telefon nicht eingeschaltet sein. Ab RESS Build 73 steckt das in RESS selbst; nur mit einem älteren RESS brauchst du den separaten Flow im Ordner `nodered`.
 - **Laadvoorstel** (Ladevorschlag): Gib die kWh ein und wähle einen der günstigsten Zeiträume. Im Preisdiagramm kannst du den Ladeblock verschieben.
 - **Slim laden** (smart laden): Wähle das Auto, gib ein, wie voll es ist und wann es fertig sein muss. RESS lädt in den günstigsten Viertelstunden. Es ist dieselbe Planung wie auf dem Dashboard. Das Auto lädt ohne Unterbrechung, in den teuersten Viertelstunden mit 6 A. Mit einem OBD2-Dongle im Auto und einem Leser bei der Wallbox kommt der Akkustand von selbst aus dem Auto (ab RESS Build 78).
+- **Laden ohne Netz**: Fällt der Strom aus dem Netz aus, läuft das Haus mit der Batterie und das Auto lädt nicht. Muss es trotzdem laden, tippe auf *Toch laden uit de accu* (trotzdem aus der Batterie laden) und wähle, wie leer die Batterie werden darf. Du siehst vorher, wie viel das Auto bekommt und wie lange das Haus danach noch Strom hat (ab RESS Build 82).
 - **Fertig oder früher gestoppt**: unter dem Status steht, warum das Laden stoppte oder noch weitergeht. Danach geht der Modus von selbst auf *Uit* (aus).
 - **Kosten** pro Viertelstunde und insgesamt.
 
@@ -174,17 +176,17 @@ Der mittlere Tab heißt **DESS** (grün, Victron steuert über VRM) oder **RESS*
 
 <img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS-Bedienung"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planung"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse"> <img src="app/src/main/assets/handleiding/beeld/rplan2.png" width="210" alt="Verlauf">
 
-- **Status**: was RESS tut, warum und was danach kommt, mit einer Zeile pro Gerät. Auch wie viel Sonnenbonus dieses Jahr schon zählt, wenn es ein Maximum gibt. Folgt die Batterie dem Plan nicht, steht das ganz oben in einem roten Rahmen.
+- **Status**: was RESS tut, warum und was danach kommt, mit einer Zeile pro Gerät. Auch wie viel Sonnenbonus dieses Jahr schon zählt, wenn es ein Maximum gibt. Folgt die Batterie dem Plan nicht, steht das ganz oben in einem roten Rahmen. Verbraucht dein Haus viel mehr oder weniger als normal, steht das bei *Verbruik nu* (Verbrauch jetzt, ab RESS Build 83).
 - **Bediening** (Bedienung): Dynamic ESS und Sonnenbonus ein oder aus, und manuell laden, entladen oder warten mit einer Countdown-Uhr.
 - **Planning** (Planung): die Preise von zwei Tagen mit den Blöcken, der Batterie und den Zyklen. Das Laden des Autos ist rosa. **Verloop** (Verlauf) zeigt pro Tag und pro Viertelstunde, was wirklich geschah, neben dem, was geplant war.
 - **Analyse**: die Prüfungen von RESS, der Entladeplan und die letzten 25 Meldungen.
-- **Instellingen** (Zahnrad, nur Administrator): dieselben Felder wie auf dem Dashboard. Nach *Opslaan* (speichern) meldet die App, ob RESS die Werte gespeichert hat. Hier stehen auch Formeln mit Startdatum, Beträge korrigieren, wöchentlich voll laden, ein Maximum für den Sonnenbonus, externe Geräte und das Protokoll.
+- **Instellingen** (Zahnrad, nur Administrator): dieselben Felder wie auf dem Dashboard. Nach *Opslaan* (speichern) meldet die App, ob RESS die Werte gespeichert hat. Hier stehen auch Formeln mit Startdatum, Beträge korrigieren, wöchentlich voll laden, ein Maximum für den Sonnenbonus, externe Geräte und das Protokoll. Mit **Snel instellen** (Schnelleinrichtung) wählst du Wechselrichter, Sicherungen und Batterien und RESS berechnet die Leistungen; bei **Jouw opstelling** (deine Anlage) siehst du, wie alles angeschlossen ist, und änderst die Grenze je Phase (ab RESS Build 82).
 
 Bedienen funktioniert mit *Lokaal* und *VPN*. Über *VRM* siehst du die zuletzt bekannten Daten.
 
 ## 7. Einstellungen
 
-<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="Einstellungen von ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="Einstellungen von RESS"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="Externe Geräte">
+<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="Einstellungen von ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="Einstellungen von RESS"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="Externe Geräte"> <img src="app/src/main/assets/handleiding/beeld/rset3.png" width="210" alt="Schnelleinrichtung"> <img src="app/src/main/assets/handleiding/beeld/rset4.png" width="210" alt="Deine Anlage">
 
 | Block | Was du dort regelst |
 | --- | --- |
@@ -237,7 +239,7 @@ Die App verwendet die Konten des Cerbo, dieselben wie das Dashboard. Anmelden ge
 
 ## 10. Widgets
 
-- **Wallbox**: Status mit Knöpfen zum Starten und Stoppen, mit den Rechten eines Kontos. Das ist von selbst das erste Konto, das sich anmeldet und bedienen darf; ein Administrator kann ein anderes wählen.
+- **Wallbox**: Status mit Knöpfen zum Starten und Stoppen, mit den Rechten eines Kontos. Das ist von selbst das erste Konto, das sich anmeldet und bedienen darf; ein Administrator kann ein anderes wählen. Kommt kein Strom aus dem Netz, geht Starten und Stoppen nur auf der Seite Wallbox.
 - **Batterie**: Ladezustand, Leistung, Spannung und Strom.
 
 ---

@@ -8,15 +8,15 @@ Android app for a Victron installation with a Cerbo GX, home battery and EV Char
 
 *RESSS* in the logo stands for RoboSoftNL Energy Storage System Solution.
 
-> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->92<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
+> **Note:** this README describes Pre-release 1.0.0 · Build <!--build-->93<!--/build-->. The screenshots come from the app itself, with example data. The app's screens are in Dutch; the manual inside the app is available in five languages.
 
 ### Latest changes
 
 | Build | Changes |
 | --- | --- |
+| 93 | Ready for RESS build 82 and 83. **Charging without the grid**: if the power from the grid fails, the car does not charge and the app says why. With *Toch laden uit de accu* (charge from the battery anyway) you choose how empty the battery may get. **Quick setup** (*Snel instellen*) at *Omvormers* (inverters): choose your inverters, fuses and batteries, and RESS works out the powers. **Your setup** (*Jouw opstelling*): see how the house and the car are connected, and change the limit per phase and the input current, always with a confirmation. The *Laadpaal max* (maximum for the charger) now comes from RESS. **External devices**: add them yourself, open their own web page, and see the Wi-Fi signal and the battery at the top. **VRM**: when the history was last fetched. **Minimum SoC** is 5 up to and including 100% (all of this from RESS build 82). **Counting the consumption of the last hours** (*Verbruik van de laatste uren meewegen*): the plan looks at what your house is using now; *Status* shows *Verbruik nu* (consumption now), from RESS build 83. The manual and the readme have pictures of the new screens. |
 | 92 | Ready for RESS build 82. **Progress** (*Verloop*) at *Planning*: per day and per quarter hour what really happened next to what was planned, with the reason if it went differently. **Warning**: if the battery does not charge or discharge as planned, the app says so on every page and at *Status* (both from RESS build 80). **Adjust start time from** (*Starttijd aanpassen vanaf*) at *Cyclusmarges* (cycle margins): the plan no longer shifts for a few tenths of a cent. When charging manually, the app calculates with the power the battery really reaches (both from RESS build 81). **Restart Node-RED** at *Instellingen* (settings), for an administrator only (from RESS build 82). **Log** (*Logboek*): choose a day and tap *Tonen* (show) or *Opslaan* (save); the entries now have their own window. |
 | 91 | Ready for RESS build 79. **External devices** (administrator only): link devices of your own, for example at a heat pump, and see what they measure. **Battery level of the car**: with an OBD2 dongle *Accu bij aanvang* (battery at start) fills itself in, and *Gegevens uit de auto* (data from the car) shows the rest. **Solar bonus**: a maximum per year, with how much already counts at *Status*. **SD card**: the oldest month and when the card is almost full. These four work from RESS build 78. **Connection**: when wifi or VPN comes back, the app switches from VRM by itself, and a message says what you can do. **Backup**: you always choose where it goes. **Widgets**: the EV charger widget now belongs by itself to the first person who logs in and may operate, also to an administrator and after restoring a backup. If it does not belong to anyone yet, it says *Geen account* (no account). The figures on both widgets are always refreshed every quarter of an hour. |
-| 90 | Pre-release 1.0.0. Ready for RESS build 78. **Name**: app and dashboard are called *RESS* everywhere, and the app shows its version name with the build number, and that of RESS too. **Formulas**: for selling, the suggestion for 2027 uses the bare market price, as Zonneplan pays it to private customers; your own formulas stay as they are. **Statistics**: *Gisteren* (yesterday) shows the last battery level of the day. **Smart charging**: after a lost connection, choices you did not start are reset sooner. The app fetches less data, which helps when you are away from home. |
 
 Older builds are listed in [docs/wijzigingen.md](docs/wijzigingen.md) (in Dutch).
 
@@ -82,7 +82,8 @@ Behind the **?** is a short explanation in text; swipe to see the other pages. Y
 | RESS build 78 or newer | the version name of RESS next to the build number, external devices, the battery level from the car, a maximum for the solar bonus and the oldest month on the SD card |
 | RESS build 80 or newer | the progress of a day (actual next to planned) and the warning if the battery does not follow the plan |
 | RESS build 81 or newer | *Starttijd aanpassen vanaf* (adjust start time from), and calculating with the charging power the battery really reaches |
-| RESS build 82 or newer | restarting Node-RED from the app |
+| RESS build 82 or newer | restarting Node-RED from the app, charging without the grid, *Snel instellen* (quick setup), *Jouw opstelling* (your setup), and adding external devices yourself |
+| RESS build 83 or newer | *Verbruik van de laatste uren meewegen* (count the consumption of the last hours), and seeing and changing the input current of the inverters |
 | Victron EV Charging Station | EV charger and smart charging |
 | A VPN such as Tailscale | controlling things away from home |
 | VRM account with access token | viewing away from home without VPN, and the DESS plan |
@@ -161,12 +162,13 @@ The middle tab is called **DESS** (green, Victron is in control through VRM) or 
 
 ## 5. EV charger
 
-<img src="app/src/main/assets/handleiding/beeld/ev.png" width="300" alt="EV charger with smart charging">
+<img src="app/src/main/assets/handleiding/beeld/ev.png" width="210" alt="EV charger with smart charging"> <img src="app/src/main/assets/handleiding/beeld/ev2.png" width="210" alt="No grid: the car does not charge"> <img src="app/src/main/assets/handleiding/beeld/ev3.png" width="210" alt="Charging from the battery">
 
 - **Start laden** (start charging) and **Stop laden** (stop), with the charging current per ampere.
 - **Start/stop** and **Stop**: a timer with start and end time. It can run on the Cerbo, so your phone does not need to be on. From RESS build 73 this is part of RESS itself; only with an older RESS do you need the separate flow in the folder `nodered`.
 - **Laadvoorstel** (charging proposal): enter the kWh and pick one of the cheapest periods. You can drag the charging block in the price chart.
 - **Slim laden** (smart charging): choose the car, enter how full it is and when it must be ready. RESS charges in the cheapest quarter-hours. It is the same plan as on the dashboard. The car charges without breaks; at 6 A in the most expensive quarter-hours. With an OBD2 dongle in the car and a reader near the charger, the battery level comes from the car by itself (from RESS build 78).
+- **Charging without the grid**: if the power from the grid fails, the house runs on the battery and the car does not charge. If it has to charge anyway, tap *Toch laden uit de accu* (charge from the battery anyway) and choose how empty the battery may get. You see beforehand how much the car gets and how long the house still has power after that (from RESS build 82).
 - **Finished or stopped early**: below the status you see why charging stopped or still continues. Afterwards the mode goes to *Uit* (off) by itself.
 - **Costs** per quarter-hour and in total.
 
@@ -174,17 +176,17 @@ The middle tab is called **DESS** (green, Victron is in control through VRM) or 
 
 <img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="Status"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="RESS controls"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Planning"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analysis"> <img src="app/src/main/assets/handleiding/beeld/rplan2.png" width="210" alt="Progress">
 
-- **Status**: what RESS is doing, why and what comes next, with one line per device. Also how much solar bonus already counts this year, if there is a maximum. If the battery does not follow the plan, you see that at the top in a red frame.
+- **Status**: what RESS is doing, why and what comes next, with one line per device. Also how much solar bonus already counts this year, if there is a maximum. If the battery does not follow the plan, you see that at the top in a red frame. If your house uses much more or less than normal, you see that at *Verbruik nu* (consumption now, from RESS build 83).
 - **Bediening** (controls): Dynamic ESS and solar bonus on or off, and manual charging, discharging or waiting with a countdown clock.
 - **Planning**: the prices of two days with the blocks, the battery and the cycles. The charging of the car is pink. **Verloop** (progress) shows per day and per quarter hour what really happened next to what was planned.
 - **Analyse** (analysis): the checks by RESS, the discharge plan and the last 25 messages.
-- **Instellingen** (gear, administrator only): the same fields as on the dashboard. After *Opslaan* (save) the app reports whether RESS has stored the values. This is also where you find formulas with a start date, correcting amounts, the weekly full charge, a maximum for the solar bonus, external devices and the log.
+- **Instellingen** (gear, administrator only): the same fields as on the dashboard. After *Opslaan* (save) the app reports whether RESS has stored the values. This is also where you find formulas with a start date, correcting amounts, the weekly full charge, a maximum for the solar bonus, external devices and the log. With **Snel instellen** (quick setup) you choose inverters, fuses and batteries and RESS works out the powers; **Jouw opstelling** (your setup) shows how everything is connected, and there you change the limit per phase (from RESS build 82).
 
 Controlling works with *Lokaal* and *VPN*. Through *VRM* you see the last known data.
 
 ## 7. Settings
 
-<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="ESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="RESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="External devices">
+<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="ESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="RESS settings"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="External devices"> <img src="app/src/main/assets/handleiding/beeld/rset3.png" width="210" alt="Quick setup"> <img src="app/src/main/assets/handleiding/beeld/rset4.png" width="210" alt="Your setup">
 
 | Block | What you arrange there |
 | --- | --- |
@@ -237,7 +239,7 @@ The app uses the accounts on the Cerbo, the same as the dashboard. You can only 
 
 ## 10. Widgets
 
-- **EV charger**: status with buttons to start and stop, with the rights of an account. By default that is the first account that logs in and may operate; an administrator can choose another one.
+- **EV charger**: status with buttons to start and stop, with the rights of an account. By default that is the first account that logs in and may operate; an administrator can choose another one. If there is no power from the grid, you can only start and stop on the EV charger page.
 - **Battery**: state of charge, power, voltage and current.
 
 ---

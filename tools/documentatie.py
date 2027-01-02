@@ -85,7 +85,7 @@ def check_manual():
         if not (PICTURES / f"{page}.png").exists():
             errors.append(f"handleiding/beeld/{page}.png ontbreekt")
     for picture in PICTURES.glob("*"):
-        if picture.stem.rstrip("2") not in pages:
+        if re.sub(r"[2-4]$", "", picture.stem) not in pages:
             errors.append(f"handleiding/beeld/{picture.name} hoort bij geen pagina")
     for name in ("MainScreen.kt", "RessScreen.kt", "LockScreen.kt"):
         for line in (CODE / "ui" / name).read_text(encoding="utf-8").splitlines():

@@ -60,8 +60,8 @@ class Manual(val language: String, val pages: List<ManualPage>, val steps: List<
         fun load(context: Context, language: String): Manual =
             parse(language, context.assets.open("handleiding/$language.txt").bufferedReader().use { it.readText() })
 
-        /** De schermafbeeldingen van een pagina, uit assets/handleiding/beeld: <pagina>.png en eventueel <pagina>2.png. */
-        fun pictures(context: Context, page: String): List<ImageBitmap> = listOf("$page.png", "${page}2.png").mapNotNull { name ->
+        /** De schermafbeeldingen van een pagina, uit assets/handleiding/beeld: <pagina>.png en eventueel <pagina>2.png tot en met <pagina>4.png. */
+        fun pictures(context: Context, page: String): List<ImageBitmap> = listOf("", "2", "3", "4").map { "$page$it.png" }.mapNotNull { name ->
             runCatching { context.assets.open("handleiding/beeld/$name").use { BitmapFactory.decodeStream(it) }.asImageBitmap() }.getOrNull()
         }
 

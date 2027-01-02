@@ -8,15 +8,15 @@ Application Android pour une installation Victron avec Cerbo GX, batterie domest
 
 *RESSS* dans le logo signifie RoboSoftNL Energy Storage System Solution.
 
-> **Attention :** ce README décrit Pre-release 1.0.0 · Build <!--build-->92<!--/build-->. Les captures d'écran viennent de l'application elle-même, avec des données d'exemple. Les écrans de l'application sont en néerlandais ; le manuel dans l'application existe en cinq langues.
+> **Attention :** ce README décrit Pre-release 1.0.0 · Build <!--build-->93<!--/build-->. Les captures d'écran viennent de l'application elle-même, avec des données d'exemple. Les écrans de l'application sont en néerlandais ; le manuel dans l'application existe en cinq langues.
 
 ### Dernières modifications
 
 | Build | Modifications |
 | --- | --- |
+| 93 | Prêt pour RESS build 82 et 83. **Charger sans réseau** : si le courant du réseau est coupé, la voiture ne charge pas et l'application dit pourquoi. Avec *Toch laden uit de accu* (charger quand même depuis la batterie), vous choisissez jusqu'où la batterie peut se vider. **Réglage rapide** (*Snel instellen*) sous *Omvormers* (onduleurs) : choisissez vos onduleurs, fusibles et batteries, et RESS calcule les puissances. **Votre installation** (*Jouw opstelling*) : voir comment la maison et la voiture sont raccordées, et modifier la limite par phase et le courant d'entrée, toujours avec une confirmation. Le *Laadpaal max* (maximum de la borne) vient maintenant de RESS. **Appareils externes** : les ajouter vous-même, ouvrir leur propre page web, et voir en haut le signal Wi-Fi et la batterie. **VRM** : quand l'historique a été récupéré pour la dernière fois. **Minimum SoC** va de 5 à 100% inclus (tout cela à partir de RESS build 82). **Tenir compte de la consommation des dernières heures** (*Verbruik van de laatste uren meewegen*) : le planning regarde ce que votre maison consomme maintenant ; *Status* affiche *Verbruik nu* (consommation actuelle), à partir de RESS build 83. Le manuel et le readme ont des images des nouveaux écrans. |
 | 92 | Prêt pour RESS build 82. **Déroulement** (*Verloop*) à *Planning* (plan) : par jour et par quart d'heure, ce qui s'est vraiment passé à côté de ce qui était prévu, avec la raison si c'était différent. **Avertissement** : si la batterie ne se charge ou ne se décharge pas comme prévu, l'application le signale sur chaque page et à *Status* (les deux à partir de RESS build 80). **Adapter l'heure de début à partir de** (*Starttijd aanpassen vanaf*) à *Cyclusmarges* (marges de cycle) : le plan ne se décale plus pour quelques dixièmes de centime. En charge manuelle, l'application calcule avec la puissance que la batterie atteint vraiment (les deux à partir de RESS build 81). **Redémarrer Node-RED** à *Instellingen* (réglages), réservé à l'administrateur (à partir de RESS build 82). **Journal** (*Logboek*) : choisissez un jour et touchez *Tonen* (afficher) ou *Opslaan* (enregistrer) ; les lignes ont maintenant leur propre fenêtre. |
 | 91 | Prêt pour RESS build 79. **Appareils externes** (administrateur seulement) : associer vos propres appareils, par exemple sur une pompe à chaleur, et voir ce qu'ils mesurent. **Niveau de batterie de la voiture** : avec un dongle OBD2, *Accu bij aanvang* (batterie au départ) se remplit tout seul, et *Gegevens uit de auto* (données de la voiture) montre le reste. **Bonus solaire** : un maximum par an, avec dans *Status* ce qui compte déjà. **Carte SD** : le mois le plus ancien et quand la carte sera presque pleine. Ces quatre points fonctionnent à partir de RESS build 78. **Connexion** : si le wifi ou le VPN revient, l'application quitte VRM d'elle-même, et un message dit ce que vous pouvez faire. **Sauvegarde** : vous choisissez toujours où elle va. **Widgets** : le widget de la borne appartient maintenant de lui-même à la première personne qui se connecte et qui peut commander, y compris un administrateur et après la restauration d'une sauvegarde. S'il n'appartient encore à personne, il affiche *Geen account* (aucun compte). Les valeurs des deux widgets sont toujours actualisées tous les quarts d'heure. |
-| 90 | Pre-release 1.0.0. Prêt pour RESS build 78. **Nom** : l'application et le tableau de bord s'appellent partout *RESS*, et l'application affiche son nom de version avec le numéro de build, ainsi que celui de RESS. **Formules** : pour la vente, la proposition pour 2027 utilise le prix du marché brut, comme Zonneplan le paie aux particuliers ; vos propres formules restent telles quelles. **Statistiques** : *Gisteren* (hier) affiche le dernier niveau de batterie de la journée. **Charge intelligente** : après une connexion perdue, les choix non lancés sont remis à zéro plus vite. L'application récupère moins de données, ce qui aide en déplacement. |
 
 Les builds plus anciens se trouvent dans [docs/wijzigingen.md](docs/wijzigingen.md) (en néerlandais).
 
@@ -82,7 +82,8 @@ Derrière le **?** se trouve une courte explication en texte ; un balayage montr
 | RESS build 78 ou plus récent | le nom de version de RESS à côté du numéro de build, les appareils externes, le niveau de batterie lu dans la voiture, un maximum pour le bonus solaire et le mois le plus ancien sur la carte SD |
 | RESS build 80 ou plus récent | le déroulement d'un jour (le réel à côté du prévu) et l'avertissement si la batterie ne suit pas le plan |
 | RESS build 81 ou plus récent | *Starttijd aanpassen vanaf* (adapter l'heure de début à partir de), et le calcul avec la puissance de charge que la batterie atteint vraiment |
-| RESS build 82 ou plus récent | redémarrer Node-RED depuis l'application |
+| RESS build 82 ou plus récent | redémarrer Node-RED depuis l'application, charger sans réseau, *Snel instellen* (réglage rapide), *Jouw opstelling* (votre installation), et ajouter soi-même des appareils externes |
+| RESS build 83 ou plus récent | *Verbruik van de laatste uren meewegen* (tenir compte de la consommation des dernières heures), et voir et modifier le courant d'entrée des onduleurs |
 | Victron EV Charging Station | la borne et la charge intelligente |
 | Un VPN comme Tailscale | commander en déplacement |
 | Compte VRM avec access token | regarder en déplacement sans VPN, et le plan de DESS |
@@ -161,12 +162,13 @@ L'onglet du milieu s'appelle **DESS** (vert, Victron pilote par VRM) ou **RESS**
 
 ## 5. Borne de recharge
 
-<img src="app/src/main/assets/handleiding/beeld/ev.png" width="300" alt="Borne avec charge intelligente">
+<img src="app/src/main/assets/handleiding/beeld/ev.png" width="210" alt="Borne avec charge intelligente"> <img src="app/src/main/assets/handleiding/beeld/ev2.png" width="210" alt="Pas de réseau : la voiture ne charge pas"> <img src="app/src/main/assets/handleiding/beeld/ev3.png" width="210" alt="Charger depuis la batterie">
 
 - **Start laden** (démarrer la charge) et **Stop laden** (arrêter), avec le courant de charge par ampère.
 - **Start/stop** et **Stop** : une minuterie avec heure de début et de fin. Elle peut tourner sur le Cerbo ; votre téléphone peut alors rester éteint. À partir de RESS build 73, cela fait partie de RESS ; vous n'avez besoin du flow séparé dans le dossier `nodered` qu'avec un RESS plus ancien.
 - **Laadvoorstel** (proposition de charge) : indiquez les kWh et choisissez une des périodes les moins chères. Dans le graphique des prix, vous pouvez déplacer le bloc de charge.
 - **Slim laden** (charge intelligente) : choisissez la voiture, indiquez son niveau et l'heure à laquelle elle doit être prête. RESS charge aux quarts d'heure les moins chers. C'est le même plan que sur le tableau de bord. La voiture charge sans interruption ; à 6 A pendant les quarts d'heure les plus chers. Avec un dongle OBD2 dans la voiture et un lecteur près de la borne, le niveau de batterie vient tout seul de la voiture (à partir de RESS build 78).
+- **Charger sans réseau** : si le courant du réseau est coupé, la maison fonctionne sur la batterie et la voiture ne charge pas. Si elle doit charger quand même, touchez *Toch laden uit de accu* (charger quand même depuis la batterie) et choisissez jusqu'où la batterie peut se vider. Vous voyez à l'avance combien la voiture reçoit et combien de temps la maison a encore du courant ensuite (à partir de RESS build 82).
 - **Fin ou arrêt anticipé** : sous l'état, vous voyez pourquoi la charge s'est arrêtée ou continue. Ensuite, le mode revient de lui-même sur *Uit* (arrêt).
 - **Coûts** par quart d'heure et au total.
 
@@ -174,17 +176,17 @@ L'onglet du milieu s'appelle **DESS** (vert, Victron pilote par VRM) ou **RESS**
 
 <img src="app/src/main/assets/handleiding/beeld/rstatus.png" width="210" alt="État"> <img src="app/src/main/assets/handleiding/beeld/rbed.png" width="210" alt="Commande de RESS"> <img src="app/src/main/assets/handleiding/beeld/rplan.png" width="210" alt="Plan"> <img src="app/src/main/assets/handleiding/beeld/rana.png" width="210" alt="Analyse"> <img src="app/src/main/assets/handleiding/beeld/rplan2.png" width="210" alt="Déroulement">
 
-- **Status** (état) : ce que fait RESS, pourquoi et ce qui vient ensuite, avec une ligne par appareil. Aussi combien de bonus solaire compte déjà cette année, s'il y a un maximum. Si la batterie ne suit pas le plan, c'est affiché en haut dans un cadre rouge.
+- **Status** (état) : ce que fait RESS, pourquoi et ce qui vient ensuite, avec une ligne par appareil. Aussi combien de bonus solaire compte déjà cette année, s'il y a un maximum. Si la batterie ne suit pas le plan, c'est affiché en haut dans un cadre rouge. Si votre maison consomme beaucoup plus ou moins que d'habitude, c'est indiqué à *Verbruik nu* (consommation actuelle, à partir de RESS build 83).
 - **Bediening** (commande) : Dynamic ESS et bonus solaire activés ou non, et charge, décharge ou attente manuelle avec un compte à rebours.
 - **Planning** (plan) : les prix de deux jours avec les blocs, la batterie et les cycles. La charge de la voiture est en rose. **Verloop** (déroulement) montre par jour et par quart d'heure ce qui s'est vraiment passé à côté de ce qui était prévu.
 - **Analyse** : les contrôles de RESS, le plan de décharge et les 25 derniers messages.
-- **Instellingen** (roue dentée, administrateur seulement) : les mêmes champs que sur le tableau de bord. Après *Opslaan* (enregistrer), l'application indique si RESS a gardé les valeurs. Vous y trouvez aussi les formules avec une date de début, la correction des montants, la charge complète chaque semaine, un maximum pour le bonus solaire, les appareils externes et le journal.
+- **Instellingen** (roue dentée, administrateur seulement) : les mêmes champs que sur le tableau de bord. Après *Opslaan* (enregistrer), l'application indique si RESS a gardé les valeurs. Vous y trouvez aussi les formules avec une date de début, la correction des montants, la charge complète chaque semaine, un maximum pour le bonus solaire, les appareils externes et le journal. Avec **Snel instellen** (réglage rapide), vous choisissez onduleurs, fusibles et batteries et RESS calcule les puissances ; **Jouw opstelling** (votre installation) montre comment tout est raccordé, et vous y modifiez la limite par phase (à partir de RESS build 82).
 
 Commander fonctionne avec *Lokaal* et *VPN*. Par *VRM*, vous voyez les dernières données connues.
 
 ## 7. Réglages
 
-<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="Réglages de ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="Réglages de RESS"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="Appareils externes">
+<img src="app/src/main/assets/handleiding/beeld/set.png" width="210" alt="Réglages de ESS"> <img src="app/src/main/assets/handleiding/beeld/rset.png" width="210" alt="Réglages de RESS"> <img src="app/src/main/assets/handleiding/beeld/rset2.png" width="210" alt="Appareils externes"> <img src="app/src/main/assets/handleiding/beeld/rset3.png" width="210" alt="Réglage rapide"> <img src="app/src/main/assets/handleiding/beeld/rset4.png" width="210" alt="Votre installation">
 
 | Bloc | Ce que vous y réglez |
 | --- | --- |
@@ -237,7 +239,7 @@ L'application utilise les comptes du Cerbo, les mêmes que le tableau de bord. S
 
 ## 10. Widgets
 
-- **Borne de recharge** : état avec boutons pour démarrer et arrêter, avec les droits d'un compte. Par défaut, c'est le premier compte qui se connecte et qui peut commander ; un administrateur peut en choisir un autre.
+- **Borne de recharge** : état avec boutons pour démarrer et arrêter, avec les droits d'un compte. Par défaut, c'est le premier compte qui se connecte et qui peut commander ; un administrateur peut en choisir un autre. S'il n'y a pas de courant du réseau, vous ne pouvez démarrer et arrêter que sur la page Borne.
 - **Batterie** : état de charge, puissance, tension et courant.
 
 ---

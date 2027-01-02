@@ -46,6 +46,7 @@ Vanaf RESS build 69 hangt het tempo af van de pagina die in de app open staat: 5
 - `zonnebonusMax` (vanaf RESS build 78): `null` of `{ max, gebruikt, bereikt, zonderDagen, tekst }`, het maximum van de zonnebonus in kWh per kalenderjaar. De app toont *Zonnebonus dit jaar* bij Status, oranje als `bereikt` gevuld is, en `tekst` onder het veld *Maximum zonnebonus per jaar (kWh)* (`zonMaxKwh` in de instellingen; leeg = geen maximum, anders 100 t/m 1.000.000). Ontbreekt `zonMaxKwh`, dan staat het veld er niet.
 - `laadvermogen` (vanaf RESS build 81): `{ dag, nacht }` in W, wat de accu bij laden uit het net echt haalde. `null` = te weinig gemeten of geen verschil. Is het lager dan *Laden dag max* of *Laden nacht max*, dan rekent de app er de kWh en de kosten van handmatig laden mee, en staat dat erbij.
 - `nodeRed` (vanaf RESS build 82): `{ gestart, herstart }`, `null` in de eerste seconden na de start. Zie *Node-RED herstarten*. Ontbreekt het veld, dan staat het blok *Node-RED* er niet.
+- `verbruikNu` (vanaf RESS build 83): `{ pct, gemetenKwh, normaalKwh, uren }` of `null`, het verbruik van de laatste uren tegenover normaal (100 = normaal). De app toont *Verbruik nu* bij Status vanaf 10% verschil.
 - Na 90 s zonder nieuwe `heartbeat` toont de app "Geen flow".
 
 ## `robosoft/ress/schema`
@@ -103,7 +104,7 @@ Het VRM-token mag de flow weglaten of afkorten; de app toont alleen de laatste 4
 
 | Blok | Sleutels |
 |---|---|
-| Omvormer en SoC | `dessMinSoc`, `ladenMinSoc`, `ontladenMinSoc`, `wachtMinSoc`, `dagStart`, `nachtStart`, `ladenDag`, `ontladenDag`, `ladenNacht`, `ontladenNacht`, `wachtSetpoint`, `aansluitlimietNet` (kW); `nachtverbruikKw`; vanaf RESS build 75 ook `nachtverbruikAuto`, alleen lezen `nachtverbruikGemetenKw` |
+| Omvormer en SoC | `dessMinSoc`, `ladenMinSoc`, `ontladenMinSoc`, `wachtMinSoc`, `dagStart`, `nachtStart`, `ladenDag`, `ontladenDag`, `ladenNacht`, `ontladenNacht`, `wachtSetpoint`, `aansluitlimietNet` (kW); `nachtverbruikKw`; vanaf RESS build 75 ook `nachtverbruikAuto`, alleen lezen `nachtverbruikGemetenKw`; vanaf RESS build 82 alleen lezen `laadpaalMaxKw`; vanaf RESS build 83 `verbruikLaatsteUren` (aan of uit) |
 | Cyclusmarges | `slijtage`, `minCyclus`, `minBlok`, `maxOntlaadKwartieren`, `maxLaadKwartieren` (alleen tot en met RESS build 76; de app toont ze alleen als RESS ze stuurt), `wisselVoordeel` (€, 0 t/m 5, vanaf RESS build 81: *Starttijd aanpassen vanaf*) |
 | Tarieven en formules | `btw`, `energiebelasting`, `inkoopOpslag`, `terugOpslag`, `zonFactor`, `formuleInkoop`, `formuleVerkoop`, `formuleVerkoopZon` |
 | Locatie | `adres`, `lat`, `lon`, `tijdzone` (alleen lezen) |
@@ -218,9 +219,42 @@ Retained: `{ v, ts, apparaten, nieuw, auto }`. De app toont dit alleen aan een b
 - `apparaten`: `{ id, naam, merk, firmware, online, vers, ts, leeg, viaWeg, teNieuw, velden }`. Van `velden` gebruikt de app `naam`, `groep`, `tekst` (`null` = onbekend), `hoofd` (ook ingeklapt in beeld) en `let` (oranje). `ts` is het moment van de meting.
 - `nieuw`: gevonden, nog niet gekoppeld: `{ id, naam, merk, aantal, teNieuw }`.
 - `auto`: `{ kan, sleutel, online, geldigUur, nieuw, autos: [{ naam, soc, ts }] }`. Alleen in beeld als `kan` en `sleutel` allebei `true` zijn.
-- Opdrachten op `robosoft/ress/apparaten/cmd`, altijd met `beheerder: { naam, pincode }`: `koppel` en `ontkoppel` (`apparaat`), `naam` (`apparaat`, `naam` tot en met 40 tekens) en `opslaan` (`geldigUur`, 1 t/m 48). Antwoord op `robosoft/ress/apparaten/antwoord`, met `tekst`; de app wacht 25 seconden.
+- Opdrachten op `robosoft/ress/apparaten/cmd`, altijd met `beheerder: { naam, pincode }`: `koppel` en `ontkoppel` (`apparaat`), `naam` (`apparaat`, `naam` tot en met 40 tekens, vanaf RESS build 82 ook `web`), `toevoegen` (`naam`, `basis`, vanaf RESS build 82) en `opslaan` (`geldigUur`, 1 t/m 48). Antwoord op `robosoft/ress/apparaten/antwoord`, met `tekst`; de app wacht 25 seconden.
+
+Vanaf RESS build 82 (app build 93) ook:
+- `basis`: het basistopic van een zelf toegevoegd apparaat. `web`: de eigen pagina van het apparaat (`http://…`); de app opent hem in de browser van de telefoon. `webZelf`: het deel dat de beheerder zelf invulde. Zonder het veld `web` toont de app geen webadres.
+- `boven: true` bij een veld: het gaat over het apparaat zelf, zoals wifi en batterij. De app zet die velden in een eigen vak bovenaan; `tekst: null` laat ze weg.
+- `wacht: true` bij `nieuw`: verbonden, maar er is nog niets gemeten. Dan staat er geen knop *Koppelen*.
 
 Ontbreekt het bericht, dan is het een oudere RESS en staat het blok er niet.
+
+## Opstelling en Snel instellen: `robosoft/ress/installatie/cmd` (vanaf RESS build 82, app build 93)
+
+`instellingen.opstelling` is wat RESS van de Cerbo las, `instellingen.ingangsstroom` is `{ a, min, max, vast, reden }` of `null`. Ontbreekt `opstelling`, dan toont de app *Jouw opstelling* en *Snel instellen* niet.
+In RESS build 82 is `ingangsstroom` altijd `null`; de app zegt dan *onbekend* en heeft geen knop. Vanaf RESS build 83 staat de waarde erin.
+
+| `actie` | Velden | Wat |
+|---|---|---|
+| `opstelling` | `waar`, `inA`, `laadpaalA` | de eigen keuze bewaren |
+| `netgrens` | `soort` (`afname` of `terug`), `a`, `was` | de grens per fase op de Cerbo, nooit hoger dan `opstelling.zekA` |
+| `ingang` | `a`, `was` | de ingangsstroom van de omvormers, tussen `min` en `max`; `vast` gevuld = niet te wijzigen |
+| `lijst`, `herken`, `reken` | bij `reken`: `invoer` | keuzes voor *Snel instellen*, omvormers zoeken en het voorstel; zonder pincode |
+| `bewaar` | `invoer` | het voorstel bewaren |
+
+- De eerste drie en `bewaar` gaan altijd met `beheerder: { naam, pincode }`, na een bevestiging waarin de oude en de nieuwe waarde staan. `was` is de waarde die op het scherm stond; is die intussen anders, dan weigert RESS.
+- De app toont een bevestigde waarde meteen, en neemt daarna over wat RESS stuurt (vanaf build 83 meestal binnen 5 seconden, daarvoor tot een minuut).
+- De app rekent zelf geen vermogens uit. *Laadpaal max* is `laadpaalMaxKw`; alleen zolang een wijziging nog niet is opgeslagen, rekent de app hem mee.
+
+## Laden zonder net: `robosoft/ress/laden` (vanaf RESS build 82, app build 93)
+
+Staat er geen net op de omvormers, dan heeft `laden` het veld `nood`: `{ kop, tekst, kleur, fase, a, soc, kan, laag, onder, top, voor, cap, huisW, fasen, aangesloten }`, anders `null`. RESS stopt dan elk laden van de auto, wie het ook startte. De app toont `kop` en `tekst`.
+
+- *Start laden* en de laadstroom zijn dicht, ook op de widget. Starten gaat alleen met `noodStart` en `tot` (accustand in %, van `onder` tot en met `top`, voorstel `voor`), stoppen met `stop`, allebei op `robosoft/ress/laden/cmd`.
+- Hoeveel de auto ongeveer krijgt en hoe lang het huis daarna nog stroom heeft, rekent de app uit met `cap`, `soc` en `huisW`.
+
+## Geschiedenis uit VRM (vanaf RESS build 82, app build 93)
+
+`vrmLaatst` in `robosoft/ress/statistieken/dagen`: `{ ts, dagen, gekozen, van, tot }`, de laatste keer dat RESS dagen uit VRM haalde. De app toont dit in het blok *VRM*. Ontbreekt het, dan staat het er niet.
 
 ## Verloop: `robosoft/ress/verloop/vraag` en `robosoft/ress/verloop` (vanaf RESS build 80, app build 92)
 

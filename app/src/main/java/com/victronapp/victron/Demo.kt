@@ -334,7 +334,7 @@ internal object RessDemo {
         val sun = DemoDay.sun(nowQ); val home = DemoDay.home(nowQ)
         val sunLeft = (nowQ until 96).sumOf { DemoDay.sun(it) } / 4_000
         val charging = s.chargingSince != null
-        val status = JSONObject().put("heartbeat", now).put("build", 82).put("laadvermogen", JSONObject().put("dag", 6200).put("nacht", JSONObject.NULL)).put("nodeRed", JSONObject().put("gestart", now - 3 * 86_400_000L).put("herstart", false)).put("versie", JSONObject().put("nummer", "1.0.0").put("pre", true).put("tekst", "Pre-release 1.0.0")).put("dess", s.dess).put("aan", true)
+        val status = JSONObject().put("heartbeat", now).put("build", 82).put("verbruikNu", JSONObject().put("pct", 118).put("gemetenKwh", 2.6).put("normaalKwh", 2.2).put("uren", 4)).put("laadvermogen", JSONObject().put("dag", 6200).put("nacht", JSONObject.NULL)).put("nodeRed", JSONObject().put("gestart", now - 3 * 86_400_000L).put("herstart", false)).put("versie", JSONObject().put("nummer", "1.0.0").put("pre", true).put("tekst", "Pre-release 1.0.0")).put("dess", s.dess).put("aan", true)
             .put("modus", if (manual != null) "handmatig" else mode)
             .put("modusTekst", if (manual != null) "Handmatig ${if (manual == "wacht") "wachten" else manual}" else block).put("soc", socNow).put("kwhGemeten", DemoDay.CAP)
             .put("setpoint", when (mode) { "laden" -> 6000; "ontladen" -> -7500; else -> -50 }).put("minSoc", if (mode == "ontladen") 35 else 10)
@@ -383,8 +383,11 @@ internal object RessDemo {
             .put("veiligSetpoint", -50).put("veiligMinSoc", 10).put("neutraalSetpoint", -50).put("minDuur", 15).put("maxDuur", 240).put("stap", 15)
             .put("prijsUrl", "https://api.energyzero.nl/v1/energyprices?fromDate={datum}").put("gxMaxLaad", 7500).put("gxMaxOmvormer", 7500).put("gxMaxTerug", 7500)
             .put("zonRendement", efficiency(s))
-            .put("omvormers", JSONObject().put("type", "MultiPlus-II 48/5000/70-50").put("fasen", 3).put("hoofdA", 25).put("aantal", 3).put("inA", 25).put("uitA", 25).put("kwh", 28.9).put("accuA", 200).put("auto", true))
+            .put("omvormers", SetupDemo.inverters()).put("ingangsstroom", SetupDemo.input(s.settings)).put("verbruikLaatsteUren", true)
         s.settings.forEach { (k, v) -> settings.put(k, v ?: JSONObject.NULL) }
+        settings.remove("demoGrens"); val layout = SetupDemo.layout(s.settings)
+        fun set(k: String) = (settings.opt(k) as? Number)?.toDouble() ?: 0.0
+        settings.put("opstelling", layout).put("laadpaalMaxKw", Math.round(minOf(minOf(set("aansluitlimietNet"), layout.getDouble("netKw")) - set("ladenNacht") / 1000 - set("nachtverbruikKw"), layout.optDouble("laadpaalA", 999.0) * 0.69) * 100) / 100.0)
         return mapOf(
             RessStore.STATUS to status.toString(), RessStore.SCHEMA to schema.toString(), RessStore.ANALYSE to analyse.toString(),
             RessStore.NOTICES to notices.toString(), RessStore.SETTINGS to settings.toString(),

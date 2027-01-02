@@ -121,7 +121,7 @@ def manual(lang):
         out += f"<h2 class='deel'>{g}</h2>"
         for key, title, body, items in ps:
             p = key[2:]
-            pics = "".join(f'<img src="file://{ASSETS}/beeld/{n}.png">' for n in (p, p + "2") if (ASSETS / f"beeld/{n}.png").exists())
+            pics = "".join(f'<img src="file://{ASSETS}/beeld/{n}.png">' for n in (p, p + "2", p + "3", p + "4") if (ASSETS / f"beeld/{n}.png").exists())
             out += f"<section class='pagina'><h3 id='{key}'>{title}</h3>" + (f"<div class='beeld'>{pics}</div>" if pics else "") + paras(body)
             row = rules.get(p)
             if row and row[0]:

@@ -215,6 +215,8 @@ fun TimerCard(
     ) {
         // 1. Bediening: Start laden · Laadstroom · Stop laden
         val charging = s.evStatus == 2
+        // Geen net op de omvormers: RESS bepaalt dan of en hoe hard de auto laadt
+        val gridGone = smart?.gridGone
         // Planning (stand Start/stop of Stop): Start timer activeert. Wachten op de start: Stop timer.
         // Laadt hij volgens de planning: Stop laden; daarna kan Start timer verder laden.
         val planned = !off
@@ -241,18 +243,22 @@ fun TimerCard(
                 if (planned) "Start timer" else "Start laden",
                 if (planned) androidx.compose.material.icons.Icons.Filled.Schedule else androidx.compose.material.icons.Icons.Filled.FlashOn,
                 VC.Green, VC.Bg,
-                enabled = if (planned) editable && !armedOn && t.hasPlan() else !charging,
+                enabled = if (planned) editable && !armedOn && t.hasPlan() else !charging && gridGone == null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (planned) {
                     val a = armed(t)
                     upd { armed(it) }
-                    if (a.plannedStart <= System.currentTimeMillis() + 60_000) send(VictronCommands.evStartStop(ev, true))
+                    if (gridGone == null && a.plannedStart <= System.currentTimeMillis() + 60_000) send(VictronCommands.evStartStop(ev, true))
                 } else send(VictronCommands.evStartStop(ev, true))
             } }
             Spacer(Modifier.width(8.dp))
             val max = (s.evMaxCurrent ?: 32.0).toInt().coerceAtLeast(6)
-            CompactCurrent(s.evSetCurrent?.toInt(), max) { send(VictronCommands.evCurrent(ev, it)) }
+            if (gridGone == null) CompactCurrent(s.evSetCurrent?.toInt(), max) { send(VictronCommands.evCurrent(ev, it)) }
+            else Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(74.dp)) {
+                Text("Laadstroom", style = ts(10.sp, 12.sp, color = VC.Muted))
+                Text(fmt(s.evSetCurrent, "A", 0), style = ts(18.sp, 22.sp, FontWeight.Bold))
+            }
             Spacer(Modifier.width(8.dp))
             val stopTimer = armedOn && !chargingByPlan
             ChargeButton(
@@ -454,7 +460,8 @@ fun TimerCard(
     // Stop: bij een lopende getimede sessie ook de timersessie nu beëindigen, zodat hij niet opnieuw start.
     // Stop laden tijdens een geactiveerde timer: laden stopt en de timer gaat uit; de planning blijft, Start timer laadt verder.
     val endSession = {
-        if (smartOn) store.run("stop") else {
+        // Laadt hij zonder net uit de accu, dan moet RESS dat zelf beëindigen
+        if (smartOn || smart?.gridGone?.phase != null) store.run("stop") else {
         if (t.enabled && !t.finished && t.planMode != 0) upd(ending = true) { it.copy(enabled = false, nextRetry = null, waitingForCar = false) }
         send(VictronCommands.evStartStop(ev, false))
         }
